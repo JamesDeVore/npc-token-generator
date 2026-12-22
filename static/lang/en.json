@@ -58,7 +58,12 @@
       "RefLimit": "Only {limit} reference image(s) can be attached.",
       "RefLoad": "That image could not be loaded.",
       "NoArt": "This actor has no art of its own yet.",
-      "Failed": "Token art failed: {message}"
+      "Failed": "Token art failed: {message}",
+      "NoGM": "No GM is connected. Player requests need a GM online.",
+      "Timeout": "The GM's client did not answer in time.",
+      "NotOwner": "You do not own this actor.",
+      "BadRequest": "The GM's client rejected the request as invalid.",
+      "GMFailed": "The GM's client could not complete the request. Ask the GM what went wrong."
     }
   }
 }

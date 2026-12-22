@@ -58,11 +58,8 @@ async function ensureFolder(picker, folder) {
   }
 }
 
-/** Uploads the image and applies it to the targets. Returns false, uploading nothing, if there are none. */
-export async function applyArt(actor, blob, targets) {
-  const { portrait, prototype, scene, tokens } = targets;
-  if (!portrait && !prototype && !tokens.length) return false;
-
+/** Uploads the image to the token-art folder with this user's permissions and returns its path. */
+export async function storeImage(actor, blob) {
   const picker = foundry.applications.apps.FilePicker.implementation;
   const folder = tokenArtFolder(game.world.id);
   await ensureFolder(picker, folder);
@@ -71,14 +68,22 @@ export async function applyArt(actor, blob, targets) {
   const response = await picker.upload('data', folder, file, {}, { notify: false });
   // upload() reports some failures by returning nothing instead of throwing.
   if (!response?.path) throw new Error(game.i18n.localize('NPCTOKEN.Error.Upload'));
+  return response.path;
+}
+
+/** Uploads the image and applies it to the targets. Returns false, uploading nothing, if there are none. */
+export async function applyArt(actor, blob, targets, upload = storeImage) {
+  const { portrait, prototype, scene, tokens } = targets;
+  if (!portrait && !prototype && !tokens.length) return false;
+  const path = await upload(actor, blob);
 
   // The snapshot is saved before any token changes, so a partial failure can still be reverted.
   // "==" replaces the old flag; a plain update would merge into it.
   await actor.update({
-    ...artUpdate(response.path, targets),
+    ...artUpdate(path, targets),
     [`flags.${MODULE_ID}.==${PREVIOUS}`]: artSnapshot(actor, targets),
   });
-  if (tokens.length) await scene.updateEmbeddedDocuments('Token', tokenUpdates(response.path, tokens));
+  if (tokens.length) await scene.updateEmbeddedDocuments('Token', tokenUpdates(path, tokens));
   return true;
 }
 

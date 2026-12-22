@@ -3,6 +3,7 @@ import { MODULE_ID, PRESET_SETTING } from './constants.js';
 import { combinePrompt, parsePresets } from './presets.js';
 import { getActiveProvider } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
+import { generateImages, uploadImage } from './relay.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -175,11 +176,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#run(async () => {
       // The provider setting may have changed since the references were attached.
       const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
-      const provider = getActiveProvider();
-      const transparent = provider.capabilities.transparent && this.#isTransparent();
+      const transparent = Boolean(getActiveProvider().capabilities.transparent && this.#isTransparent());
       const style = this.#presets().find(({ name }) => name === this.#preset)?.prompt;
-      const request = { prompt: combinePrompt(prompt, style), refs, n: 4, size: 1024, transparent };
-      const blobs = await provider.generate(request);
+      const request = { actorId: this.#actor.id, prompt: combinePrompt(prompt, style), refs, transparent };
+      const blobs = await generateImages(request);
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
     });
@@ -208,7 +208,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #pick(event, target) {
     const image = this.#images[Number(target.dataset.index)];
     await this.#run(async () => {
-      const isApplied = await applyArt(this.#actor, image.blob, this.#targets());
+      const isApplied = await applyArt(this.#actor, image.blob, this.#targets(), uploadImage);
       if (!isApplied) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.NoTargets'));
       ui.notifications.info(game.i18n.format('NPCTOKEN.Applied', { name: this.#actor.name }));
       await this.close();

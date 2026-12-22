@@ -24,7 +24,7 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
   globalThis.foundry = {
     applications: { api: { ApplicationV2: Application, HandlebarsApplicationMixin: (Base) => Base } },
   };
-  globalThis.game = { settings: { get: (module, key) => (key === 'stylePresets' ? 'Ink: ink wash' : 'stub') }, i18n: { localize: (key) => key, format: (key) => key } };
+  globalThis.game = { user: { isGM: true }, settings: { get: (module, key) => (key === 'stylePresets' ? 'Ink: ink wash' : 'stub') }, i18n: { localize: (key) => key, format: (key) => key } };
   globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
   globalThis.CONST = { DEFAULT_TOKEN: 'icons/svg/mystery-man.svg' };
   providers.stub = {

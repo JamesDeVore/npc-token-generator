@@ -1,3 +1,4 @@
+import { base64ToBlob, blobToBase64 } from '../base64.js';
 import { GEMINI_KEY_SETTING, MODULE_ID } from '../constants.js';
 
 const URL_INTERACTIONS = 'https://generativelanguage.googleapis.com/v1beta/interactions';
@@ -13,15 +14,7 @@ const toImageSize = (size) => {
 };
 
 /** A Blob as an inline image part of an Interactions `input` array. */
-async function toImagePart(blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  // Chunked, because spreading a whole image into one call overflows the stack.
-  let binary = '';
-  for (let start = 0; start < bytes.length; start += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
-  }
-  return { type: 'image', mime_type: blob.type, data: btoa(binary) };
-}
+const toImagePart = async (blob) => ({ type: 'image', mime_type: blob.type, data: await blobToBase64(blob) });
 
 /** Fetch options for one image: the Interactions API has no image count. `images` are parts from the refs. */
 export function buildRequest({ apiKey, prompt, images = [], size, transparent }) {
@@ -45,14 +38,11 @@ export function buildRequest({ apiKey, prompt, images = [], size, transparent })
   };
 }
 
-const toBlob = ({ data, mime_type: type }) =>
-  new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], { type });
-
 /** The image in an interaction as a Blob, or throws with Google's (or the model's) message and the HTTP status. */
 export function parseResponse(status, body) {
   const content = body?.steps?.filter((step) => step.type === 'model_output').flatMap((step) => step.content ?? []) ?? [];
   const image = content.findLast((part) => part.type === 'image' && part.data);
-  if (image) return toBlob(image);
+  if (image) return base64ToBlob(image.data, image.mime_type);
 
   // Errors from this endpoint arrive wrapped in an array.
   const error = [body].flat()[0]?.error;

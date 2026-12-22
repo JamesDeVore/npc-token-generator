@@ -1,3 +1,4 @@
+import { base64ToBlob } from '../base64.js';
 import { MODULE_ID, OPENAI_KEY_SETTING } from '../constants.js';
 
 const URL_GENERATIONS = 'https://api.openai.com/v1/images/generations';
@@ -30,11 +31,9 @@ export function buildRequest({ apiKey, prompt, refs, n, size, transparent }) {
   return { method: 'POST', headers, body };
 }
 
-const toPng = (base64) => new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type: 'image/png' });
-
 /** Turns the API's JSON body into PNG blobs, or throws with OpenAI's own message and the HTTP status. */
 export function parseResponse(status, body) {
-  if (body?.data) return body.data.map((image) => toPng(image.b64_json));
+  if (body?.data) return body.data.map((image) => base64ToBlob(image.b64_json, 'image/png'));
   const message = body?.error?.message ?? game.i18n.format('NPCTOKEN.Error.BadResponse', { provider: 'OpenAI' });
   throw new Error(`${message} (HTTP ${status})`);
 }
