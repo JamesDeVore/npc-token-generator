@@ -1,6 +1,7 @@
 {
   "name": "npc-token-generator",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "webpack --mode production",

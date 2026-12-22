@@ -11,5 +11,5 @@ export default (env, argv) => ({
   },
   experiments: { outputModule: true },
   devtool: argv.mode === 'development' ? 'source-map' : false,
-  plugins: [new CopyPlugin({ patterns: [{ from: 'static' }] })],
+  plugins: [new CopyPlugin({ patterns: [{ from: 'static' }, { from: 'LICENSE' }] })],
 });

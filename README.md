@@ -25,3 +25,7 @@ API keys are saved in the GM's browser only, so enter them again on each compute
 - Use "Create token" at the top of the Actors sidebar to make a new actor.
 
 Players can generate art for actors they own. **A GM must be online** for this, because player requests go through the GM's browser.
+
+## License
+
+[MIT](LICENSE)

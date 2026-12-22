@@ -2,10 +2,14 @@ name: Release
 
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -18,10 +22,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: node scripts/stamp-manifest.mjs "$GITHUB_REF_NAME"
-      # Zip from inside dist/ so module.json sits at the zip root.
-      - run: zip -r ../module.zip .
-        working-directory: dist
-      - run: gh release create "$GITHUB_REF_NAME" dist/module.json module.zip --generate-notes
+      - name: Release the manifest version if it is new
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(node -p "require('./static/module.json').version")"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already released; bump version in static/module.json to publish"
+            exit 0
+          fi
+          node scripts/stamp-manifest.mjs
+          # Zip from inside dist/ so module.json sits at the zip root.
+          (cd dist && zip -r ../module.zip .)
+          gh release create "$TAG" dist/module.json module.zip --target "$GITHUB_SHA" --generate-notes
