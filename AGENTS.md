@@ -8,6 +8,8 @@ Foundry VTT v13 module: create or re-skin tokens with AI-generated art. Design l
 
 `npm run dev` rebuilds `dist/` on save. Symlink `dist/` into Foundry as `Data/modules/npc-token-generator`.
 
+To release, tag `vX.Y.Z` on `main` and push the tag; `.github/workflows/release.yml` publishes it.
+
 ## Code conventions
 
 - Minimal comments. Comment only a why the code cannot show, in one line. No JSDoc on obvious functions, no commented-out code.
