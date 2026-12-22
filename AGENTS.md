@@ -4,7 +4,7 @@ Foundry VTT v13 module: create or re-skin tokens with AI-generated art. Design l
 
 ## Check command
 
-`npm run check` (ESLint, then webpack production build). Unit tests get added to it in ticket #1.
+`npm run check` (lint, unit tests, build).
 
 `npm run dev` rebuilds `dist/` on save. Symlink `dist/` into Foundry as `Data/modules/npc-token-generator`.
 

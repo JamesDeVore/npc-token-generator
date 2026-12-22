@@ -1,1 +1,18 @@
-{}
+{
+  "NPCTOKEN": {
+    "GenerateTokenArt": "Generate token art",
+    "Dialog": {
+      "Title": "Generate token art: {name}",
+      "Prompt": "Prompt",
+      "Generate": "Generate",
+      "PickHint": "Pick an image to use as the portrait and prototype token.",
+      "Option": "Use image {number}"
+    },
+    "Applied": "New art applied to {name}.",
+    "Error": {
+      "EmptyPrompt": "Enter a prompt first.",
+      "Upload": "The image could not be uploaded.",
+      "Failed": "Token art failed: {message}"
+    }
+  }
+}

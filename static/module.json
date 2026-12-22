@@ -6,6 +6,7 @@
   "authors": [{ "name": "James DeVore" }],
   "compatibility": { "minimum": "13", "verified": "13" },
   "esmodules": ["scripts/index.js"],
+  "styles": ["styles/npc-token-generator.css"],
   "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
   "socket": true,
   "url": "https://github.com/JamesDeVore/npc-token-generator",

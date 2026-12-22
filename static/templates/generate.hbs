@@ -1,0 +1,22 @@
+<section>
+  <div class="form-group stacked">
+    <label for="{{id}}-prompt">{{localize "NPCTOKEN.Dialog.Prompt"}}</label>
+    <textarea id="{{id}}-prompt" name="prompt" rows="3" required>{{prompt}}</textarea>
+  </div>
+
+  <button type="submit" {{disabled isBusy}}>
+    <i class="fa-solid {{#if isBusy}}fa-spinner fa-spin{{else}}fa-wand-magic-sparkles{{/if}}"></i>
+    {{localize "NPCTOKEN.Dialog.Generate"}}
+  </button>
+
+  {{#if images.length}}
+  <p class="hint">{{localize "NPCTOKEN.Dialog.PickHint"}}</p>
+  <div class="art-grid">
+    {{#each images}}
+    <button type="button" data-action="pick" data-index="{{@index}}" {{disabled ../isBusy}}>
+      <img src="{{url}}" alt="{{label}}">
+    </button>
+    {{/each}}
+  </div>
+  {{/if}}
+</section>

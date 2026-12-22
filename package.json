@@ -6,7 +6,8 @@
     "build": "webpack --mode production",
     "dev": "webpack --mode development --watch",
     "lint": "eslint .",
-    "check": "npm run lint && npm run build"
+    "test": "node --test \"test/**/*.test.js\"",
+    "check": "npm run lint && npm test && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

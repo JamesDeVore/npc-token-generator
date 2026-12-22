@@ -1,0 +1,15 @@
+.npc-token-generator .art-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.npc-token-generator .art-grid button {
+  height: auto;
+  padding: 0.25rem;
+}
+
+.npc-token-generator .art-grid img {
+  width: 100%;
+  border: none;
+}
