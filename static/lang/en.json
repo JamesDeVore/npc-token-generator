@@ -16,6 +16,7 @@
       "Portrait": "Portrait",
       "Prototype": "Prototype token",
       "Placed": "Placed tokens on this scene",
+      "Transparent": "Transparent background",
       "Revert": "Revert to previous art",
       "Option": "Use image {number}"
     },

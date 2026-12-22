@@ -53,6 +53,13 @@
     {{/if}}
   </fieldset>
 
+  {{#if hasTransparentSupport}}
+  <div class="form-group">
+    <label for="{{id}}-transparent">{{localize "NPCTOKEN.Dialog.Transparent"}}</label>
+    <input type="checkbox" id="{{id}}-transparent" name="transparent" {{checked isTransparent}} {{disabled isBusy}}>
+  </div>
+  {{/if}}
+
   <button type="submit" {{disabled isBusy}}>
     <i class="fa-solid {{#if isBusy}}fa-spinner fa-spin{{else}}fa-wand-magic-sparkles{{/if}}"></i>
     {{localize "NPCTOKEN.Dialog.Generate"}}

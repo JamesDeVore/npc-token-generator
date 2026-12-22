@@ -5,6 +5,9 @@ import { refLimit, sortRefs } from './refs.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+/** Token art wants a transparent background; a portrait on its own does not. */
+export const defaultTransparent = ({ prototype, placed }) => Boolean(prototype || placed);
+
 class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     tag: 'form',
@@ -26,6 +29,8 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #actor;
   #prompt = '';
   #applyTo;
+  // Undefined until the user ticks or unticks it; until then it follows the targets.
+  #transparent;
   #images = [];
   #refs = [];
   #isBusy = false;
@@ -58,6 +63,8 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       images,
       isBusy: this.#isBusy,
       applyTo: this.#applyTo,
+      hasTransparentSupport: getActiveProvider().capabilities.transparent,
+      isTransparent: this.#isTransparent(),
       hasPlacedTokens: sceneTokens(canvas.scene, this.#actor).length > 0,
       canRevert: Boolean(previousArt(this.#actor)),
     };
@@ -67,6 +74,19 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender(context, options);
     this.element.querySelector('input[type="file"]')
       ?.addEventListener('change', ({ target }) => this.#addRefs([...target.files]));
+    const { transparent, prototype, placed } = this.element.elements;
+    if (!transparent) return;
+    transparent.addEventListener('change', () => { this.#transparent = transparent.checked; });
+    for (const target of [prototype, placed]) target?.addEventListener('change', () => this.#followTargets());
+  }
+
+  #isTransparent() {
+    return this.#transparent ?? defaultTransparent(this.#applyTo);
+  }
+
+  #followTargets() {
+    this.#saveInputs();
+    this.element.elements.transparent.checked = this.#isTransparent();
   }
 
   #refLimit() {
@@ -146,7 +166,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#run(async () => {
       // The provider setting may have changed since the references were attached.
       const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
-      const blobs = await getActiveProvider().generate({ prompt, refs, n: 4, size: 1024, transparent: false });
+      const provider = getActiveProvider();
+      const transparent = provider.capabilities.transparent && this.#isTransparent();
+      const blobs = await provider.generate({ prompt, refs, n: 4, size: 1024, transparent });
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
     });

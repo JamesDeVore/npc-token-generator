@@ -13,6 +13,8 @@ class Application {
     return this;
   }
 
+  _onRender() {}
+
   _onClose() {}
 }
 
@@ -56,4 +58,58 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
 
   dialog._onClose();
   assert.equal(revoke.mock.callCount(), 1);
+});
+
+test('the transparency flag follows the token targets until set by hand', async () => {
+  const calls = [];
+  const capabilities = { maxRefs: 0, transparent: true };
+  providers.stub = {
+    capabilities,
+    generate: async (request) => {
+      calls.push(request.transparent);
+      return [];
+    },
+  };
+
+  const { defaultTransparent, openGenerateDialog } = await import('../src/dialog.js');
+  assert.equal(defaultTransparent({ prototype: true, placed: false }), true);
+  assert.equal(defaultTransparent({ prototype: false, placed: true }), true);
+  assert.equal(defaultTransparent({ prototype: false, placed: false }), false);
+
+  const dialog = await openGenerateDialog({ id: 'def' });
+  const { form } = dialog.constructor.DEFAULT_OPTIONS;
+  const generate = () => form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
+  const checkbox = (checked) => {
+    const listeners = [];
+    return {
+      checked,
+      addEventListener: (type, listener) => listeners.push(listener),
+      toggle() {
+        this.checked = !this.checked;
+        for (const listener of listeners) listener();
+      },
+    };
+  };
+  const elements = {
+    prompt: { value: 'goblin' },
+    portrait: checkbox(true),
+    prototype: checkbox(true),
+    transparent: checkbox(true),
+  };
+  dialog.element = { elements, querySelector: () => null };
+  dialog._onRender();
+
+  await generate();
+  elements.prototype.toggle();
+  assert.equal(elements.transparent.checked, false);
+  await generate();
+  elements.transparent.toggle();
+  elements.prototype.toggle();
+  elements.prototype.toggle();
+  assert.equal(elements.transparent.checked, true);
+  await generate();
+  capabilities.transparent = false;
+  await generate();
+  assert.deepEqual(calls, [true, false, true, false]);
+  delete providers.stub;
 });
