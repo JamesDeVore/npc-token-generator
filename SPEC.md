@@ -26,7 +26,7 @@ All open the same dialog:
 
 ## Access & keys
 - Users: GM, and players on actors they own (Foundry ownership check). Saving requires Foundry's "Upload Files" permission or GM relay.
-- API key: GM-only world setting (`config: true`, `restricted: true`), never sent to players.
+- API key: client setting shown only to the GM (world settings are sent to every player). Kept in the GM's browser, so entered once per browser.
 - Player requests go over the module socket to the active GM client, which calls the provider and uploads the result. GM must be online; show a clear error if not.
 - No per-user spending cap.
 

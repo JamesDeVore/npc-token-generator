@@ -1,6 +1,11 @@
+import { MODULE_ID, PROVIDER_SETTING } from '../constants.js';
 import * as fake from './fake.js';
+import * as openai from './openai.js';
 
-export const providers = { fake };
+export const providers = { openai, fake };
 
-// shortcut: hard-coded active provider, replace with a world setting when a real provider lands.
-export const getActiveProvider = () => providers.fake;
+export const DEFAULT_PROVIDER = 'openai';
+
+/** The provider the GM selected, or the default if the stored id is no longer registered. */
+export const getActiveProvider = () =>
+  providers[game.settings.get(MODULE_ID, PROVIDER_SETTING)] ?? providers[DEFAULT_PROVIDER];

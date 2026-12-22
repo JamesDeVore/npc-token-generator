@@ -1,7 +1,13 @@
 import { MODULE_ID } from './constants.js';
 import { openGenerateDialog } from './dialog.js';
+import { registerKeySetting, registerProviderSetting } from './settings.js';
 
-Hooks.once('init', () => console.log(`${MODULE_ID} | init`));
+Hooks.once('init', () => {
+  console.log(`${MODULE_ID} | init`);
+  registerProviderSetting();
+});
+
+Hooks.once('ready', registerKeySetting);
 
 Hooks.on('getActorContextOptions', (directory, options) => {
   options.push({

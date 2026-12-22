@@ -8,10 +8,27 @@
       "PickHint": "Pick an image to use as the portrait and prototype token.",
       "Option": "Use image {number}"
     },
+    "Settings": {
+      "Provider": {
+        "Name": "Image provider",
+        "Hint": "The service that generates token art.",
+        "Choices": {
+          "openai": "OpenAI",
+          "fake": "Placeholder images (testing only)"
+        }
+      },
+      "OpenAIKey": {
+        "Name": "OpenAI API key",
+        "Hint": "Saved in this browser only, never sent to players. Enter it again on each computer or browser you GM from."
+      }
+    },
     "Applied": "New art applied to {name}.",
     "Error": {
       "EmptyPrompt": "Enter a prompt first.",
       "Upload": "The image could not be uploaded.",
+      "MissingKey": "No OpenAI API key in this browser. Add one in the module settings.",
+      "Network": "Could not reach OpenAI. Check your connection and API key.",
+      "BadResponse": "OpenAI returned an unexpected response.",
       "Failed": "Token art failed: {message}"
     }
   }
