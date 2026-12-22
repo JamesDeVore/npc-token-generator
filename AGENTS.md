@@ -4,13 +4,15 @@ Foundry VTT v13 module: create or re-skin tokens with AI-generated art. Design l
 
 ## Check command
 
-None yet. Add it here once the test setup exists.
+`npm run check` (ESLint, then webpack production build). Unit tests get added to it in ticket #1.
+
+`npm run dev` rebuilds `dist/` on save. Symlink `dist/` into Foundry as `Data/modules/npc-token-generator`.
 
 ## Code conventions
 
 - Minimal comments. Comment only a why the code cannot show, in one line. No JSDoc on obvious functions, no commented-out code.
 - Early returns over nested `if`/`else`. Guard clauses first, happy path last and unindented.
-- Plain ES modules, no build step and no TypeScript. Use the Foundry v13 APIs (`foundry.applications.api.ApplicationV2`/`DialogV2`, `foundry.applications.apps.FilePicker`) rather than deprecated globals.
+- Plain JavaScript ES modules in `src/`, bundled by webpack into `dist/`. No TypeScript. Static files (`module.json`, `lang/`, `templates/`, `styles/`) live in `static/` and are copied as-is. Use the Foundry v13 APIs (`foundry.applications.api.ApplicationV2`/`DialogV2`, `foundry.applications.apps.FilePicker`) rather than deprecated globals.
 - Small functions with one job. Prefer `const`, `async`/`await` and named exports. No default exports, no classes unless Foundry requires one.
 - Names say what something is: `generateImages`, not `doStuff`. Booleans read as questions (`isGM`, `canUpload`).
 - Every user-facing string goes through `game.i18n.localize`/`format`. No hard-coded English in code.
@@ -21,8 +23,8 @@ None yet. Add it here once the test setup exists.
 ## Not visible in the code
 
 - The image API key must never reach player clients: player requests are relayed over the module socket to the GM's client.
-- Follow https://foundryvtt.com/article/module-development/ (summarised under "Package conventions" in `SPEC.md`). The repo root is the module folder, and its name must equal the `id`.
-- Providers must stay swappable: one file per provider in `scripts/providers/`, same `generate()` interface.
+- Follow https://foundryvtt.com/article/module-development/ (summarised under "Package conventions" in `SPEC.md`). The built `dist/` folder is the module; it must be installed under a folder named exactly the `id`.
+- Providers must stay swappable: one file per provider in `src/providers/`, same `generate()` interface.
 
 ## Agent skills
 

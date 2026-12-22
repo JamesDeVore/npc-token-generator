@@ -18,7 +18,7 @@ All open the same dialog:
 - **Revert:** restores the previous art (one level).
 
 ## Providers
-- One file per provider in `scripts/providers/`, each exporting:
+- One file per provider in `src/providers/`, each exporting:
   `generate({ prompt, refs, n, size, transparent }) → Promise<Blob[]>`
   plus `capabilities: { transparent: bool, maxRefs: number }`.
 - v1: OpenAI, Gemini. Active provider chosen by world setting.
@@ -40,8 +40,8 @@ All open the same dialog:
 
 ## Package conventions
 Follows https://foundryvtt.com/article/module-development/.
-- Repo root is the module folder. Folder name must equal `id` (`npc-token-generator`): lower-case, hyphens.
-- Layout: `module.json`, `scripts/` (incl. `scripts/providers/`), `styles/`, `templates/`, `lang/en.json`.
+- Source in `src/` (incl. `src/providers/`), static files in `static/`. Webpack builds `dist/`, which is the module. Installed folder name must equal `id` (`npc-token-generator`).
+- Built layout: `module.json`, `scripts/index.js`, `styles/`, `templates/`, `lang/en.json`.
 - `module.json`: `id`, `title`, `description`, `version`, `authors`, `compatibility` (`minimum: "13"`, `verified: "13"`), `esmodules` (not `scripts`), `styles`, `languages`, `socket: true`, `url`, `manifest`, `download`, `license`, `readme`, `bugs`, `changelog`.
 - Socket event name: `module.npc-token-generator`.
 - All UI strings go through `game.i18n` with keys in `lang/en.json`.
@@ -49,7 +49,7 @@ Follows https://foundryvtt.com/article/module-development/.
 
 ## Distribution
 - `manifest`: `https://github.com/JamesDeVore/npc-token-generator/releases/latest/download/module.json` (stable URL).
-- `download`: per-version zip attached to each GitHub release (`.../releases/download/vX.Y.Z/module.zip`).
+- `download`: per-version zip of `dist/` attached to each GitHub release (`.../releases/download/vX.Y.Z/module.zip`).
 - Bump `version` for every release. Not on the Foundry package list until stable.
 
 ## Out of scope (v1)

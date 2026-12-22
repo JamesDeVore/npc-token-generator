@@ -1,0 +1,19 @@
+{
+  "name": "npc-token-generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "webpack --mode production",
+    "dev": "webpack --mode development --watch",
+    "lint": "eslint .",
+    "check": "npm run lint && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "copy-webpack-plugin": "^14.0.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "webpack": "^5.114.2",
+    "webpack-cli": "^7.3.3"
+  }
+}
