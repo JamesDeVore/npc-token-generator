@@ -38,8 +38,19 @@ All open the same dialog:
 - Unit tests for the provider interface + dialog logic with a fake provider (no paid calls).
 - Manual: local Foundry v13 world, screenshot each entry point and both modes.
 
+## Package conventions
+Follows https://foundryvtt.com/article/module-development/.
+- Repo root is the module folder. Folder name must equal `id` (`npc-token-generator`): lower-case, hyphens.
+- Layout: `module.json`, `scripts/` (incl. `scripts/providers/`), `styles/`, `templates/`, `lang/en.json`.
+- `module.json`: `id`, `title`, `description`, `version`, `authors`, `compatibility` (`minimum: "13"`, `verified: "13"`), `esmodules` (not `scripts`), `styles`, `languages`, `socket: true`, `url`, `manifest`, `download`, `license`, `readme`, `bugs`, `changelog`.
+- Socket event name: `module.npc-token-generator`.
+- All UI strings go through `game.i18n` with keys in `lang/en.json`.
+- No `system` restriction, no `relationships` (system-agnostic, no dependencies).
+
 ## Distribution
-- Manifest URL from GitHub releases. Not on the Foundry package list until stable.
+- `manifest`: `https://github.com/JamesDeVore/npc-token-generator/releases/latest/download/module.json` (stable URL).
+- `download`: per-version zip attached to each GitHub release (`.../releases/download/vX.Y.Z/module.zip`).
+- Bump `version` for every release. Not on the Foundry package list until stable.
 
 ## Out of scope (v1)
 - Cropping / ring editor (use Foundry's Dynamic Token Ring).
