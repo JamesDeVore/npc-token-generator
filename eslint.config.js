@@ -10,7 +10,7 @@ export default [
       globals: {
         ...globals.browser,
         foundry: 'readonly', game: 'readonly', ui: 'readonly', Hooks: 'readonly',
-        CONFIG: 'readonly', canvas: 'readonly', CONST: 'readonly',
+        CONFIG: 'readonly', Actor: 'readonly', canvas: 'readonly', CONST: 'readonly',
       },
     },
     rules: {

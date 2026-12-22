@@ -23,6 +23,19 @@ Hooks.on('getActorContextOptions', (directory, options) => {
   });
 });
 
+Hooks.on('renderActorDirectory', (directory, element) => {
+  const className = `${MODULE_ID}-create`;
+  if (!game.user.can('ACTOR_CREATE') || element.querySelector(`.${className}`)) return;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> ';
+  button.append(game.i18n.localize('NPCTOKEN.CreateToken'));
+  button.addEventListener('click', () => openGenerateDialog(null));
+  element.querySelector('.header-actions')?.append(button);
+});
+
 Hooks.on('renderTokenHUD', (hud, element) => {
   // An unlinked token's own actor is a throwaway copy without a prototype token, so use the world actor.
   const actor = hud.document.baseActor;

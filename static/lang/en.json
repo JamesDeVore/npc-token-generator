@@ -1,6 +1,7 @@
 {
   "NPCTOKEN": {
     "GenerateTokenArt": "Generate token art",
+    "CreateToken": "Create token",
     "Dialog": {
       "Title": "Generate token art: {name}",
       "Prompt": "Prompt",
@@ -20,7 +21,11 @@
       "Placed": "Placed tokens on this scene",
       "Transparent": "Transparent background",
       "Revert": "Revert to previous art",
-      "Option": "Use image {number}"
+      "Option": "Use image {number}",
+      "Name": "Name",
+      "ActorType": "Actor type",
+      "Place": "Place on current scene",
+      "CreateHint": "Pick an image to create the actor with it."
     },
     "Settings": {
       "Provider": {
@@ -46,6 +51,7 @@
       }
     },
     "Applied": "New art applied to {name}.",
+    "Created": "Created {name}.",
     "Reverted": "Previous art restored for {name}.",
     "Error": {
       "EmptyPrompt": "Enter a prompt first.",
@@ -63,7 +69,13 @@
       "Timeout": "The GM's client did not answer in time.",
       "NotOwner": "You do not own this actor.",
       "BadRequest": "The GM's client rejected the request as invalid.",
-      "GMFailed": "The GM's client could not complete the request. Ask the GM what went wrong."
+      "GMFailed": "The GM's client could not complete the request. Ask the GM what went wrong.",
+      "CannotCreate": "You are not allowed to create actors.",
+      "CannotPlace": "You are not allowed to create tokens, so none was placed.",
+      "PlaceFailed": "The token could not be placed: {message}",
+      "EmptyName": "Enter a name first.",
+      "NotCreated": "The actor could not be created.",
+      "Leftover": "The unfinished actor {name} could not be removed. Ask the GM to delete it."
     }
   }
 }

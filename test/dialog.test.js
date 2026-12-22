@@ -119,3 +119,83 @@ test('the transparency flag follows the token targets until set by hand', async 
   assert.deepEqual(calls, [true, false, true, false]);
   delete providers.stub;
 });
+
+test('create mode makes an actor with the art, cleans up failures and only places with permission', async (t) => {
+  const notices = [];
+  const created = [];
+  const placed = [];
+  const permissions = new Set(['TOKEN_CREATE']);
+  let uploadedPath = 'worlds/w/token-art/snik.png';
+  globalThis.game = {
+    user: { isGM: true, can: (name) => permissions.has(name) },
+    world: { id: 'w' },
+    documentTypes: { Actor: ['base', 'npc', 'odd'] },
+    settings: { get: (module, key) => (key === 'stylePresets' ? '' : 'stub') },
+    i18n: { localize: (key) => key, format: (key) => key },
+  };
+  const notify = (message) => notices.push(message);
+  globalThis.ui = { notifications: { info: notify, warn: notify, error: notify } };
+  globalThis.CONFIG = { Actor: { typeLabels: { npc: 'TYPES.Actor.npc' } } };
+  globalThis.CONST = { GRID_SNAPPING_MODES: { TOP_LEFT_VERTEX: 1 } };
+  globalThis.canvas = {
+    stage: { pivot: { x: 500, y: 400 } },
+    grid: { sizeX: 100, sizeY: 100, getSnappedPoint: (point) => point },
+    scene: { createEmbeddedDocuments: async (type, data) => placed.push(...data) },
+  };
+  globalThis.foundry.applications.apps = {
+    FilePicker: { implementation: { createDirectory: async () => {}, upload: async () => ({ path: uploadedPath }) } },
+  };
+  globalThis.Actor = {
+    implementation: {
+      create: async (data) => {
+        const actor = {
+          ...data,
+          id: 'new',
+          update: async (changes) => { actor.changes = changes; },
+          delete: async () => { actor.isDeleted = true; },
+          getTokenDocument: async () => ({ width: 2, height: 1, toObject: () => ({ name: data.name }) }),
+        };
+        created.push(actor);
+        return actor;
+      },
+    },
+  };
+  providers.stub = { capabilities: { maxRefs: 0 }, generate: async () => [new Blob(['a'], { type: 'image/png' })] };
+  t.after(() => delete providers.stub);
+  t.mock.method(console, 'error', () => {});
+
+  const { openGenerateDialog } = await import('../src/dialog.js');
+  const createFrom = async ({ place }) => {
+    const dialog = await openGenerateDialog(null);
+    dialog.close = async () => { dialog.isClosed = true; };
+    dialog.element = {
+      elements: {
+        prompt: { value: 'goblin' }, preset: { value: '' },
+        actorName: { value: ' Snik ' }, actorType: { value: 'npc' }, place: { checked: place },
+      },
+    };
+    const { actions, form } = dialog.constructor.DEFAULT_OPTIONS;
+    await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
+    await actions.pick.call(dialog, null, { dataset: { index: '0' } });
+    return dialog;
+  };
+
+  const dialog = await createFrom({ place: true });
+  const context = await dialog._prepareContext();
+  assert.deepEqual([context.isCreate, context.canRevert, context.hasPlacedTokens], [true, false, false]);
+  assert.deepEqual(context.types.map(({ type, label }) => [type, label]), [['npc', 'TYPES.Actor.npc'], ['odd', 'odd']]);
+  assert.deepEqual([created[0].name, created[0].type], ['Snik', 'npc']);
+  assert.deepEqual(created[0].changes, { img: uploadedPath, 'prototypeToken.texture.src': uploadedPath });
+  assert.deepEqual(placed, [{ name: 'Snik', x: 400, y: 350 }]);
+  assert.equal(dialog.isClosed, true);
+
+  permissions.clear();
+  notices.length = 0;
+  assert.equal((await createFrom({ place: true })).isClosed, true);
+  assert.equal(placed.length, 1);
+  assert.deepEqual(notices, ['NPCTOKEN.Error.CannotPlace', 'NPCTOKEN.Created']);
+
+  uploadedPath = undefined;
+  assert.equal((await createFrom({ place: false })).isClosed, undefined);
+  assert.equal(created[2].isDeleted, true);
+});

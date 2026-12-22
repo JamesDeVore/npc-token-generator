@@ -70,8 +70,11 @@ const handlers = {
 export async function handleRequest({ action, payload }, user) {
   try {
     if (!Object.hasOwn(handlers, action)) throw relayError('NPCTOKEN.Error.BadRequest');
+    // Art for an actor that does not exist yet has nothing to own, so it takes the permission to create one.
+    const isNewActor = action === 'generate' && Boolean(payload) && payload.actorId === undefined;
+    if (isNewActor && !user.can('ACTOR_CREATE')) throw relayError('NPCTOKEN.Error.CannotCreate');
     const actor = game.actors.get(payload?.actorId);
-    if (!canEditArt(actor, user)) throw relayError('NPCTOKEN.Error.NotOwner');
+    if (!isNewActor && !canEditArt(actor, user)) throw relayError('NPCTOKEN.Error.NotOwner');
     return { result: await handlers[action](actor, payload) };
   } catch (error) {
     console.error(`${MODULE_ID} |`, error);
@@ -120,7 +123,7 @@ function askGM(action, payload) {
   });
 }
 
-/** Four images for the actor: straight from the provider for a GM, through the active GM for a player. */
+/** Four images for the actor (no actorId when it is yet to be created): straight from the provider for a GM, through the active GM for a player. */
 export async function generateImages({ actorId, prompt, refs, transparent }) {
   if (generateRoute(game.user) === 'local') {
     return getActiveProvider().generate({ ...IMAGE_OPTIONS, prompt, refs, transparent });

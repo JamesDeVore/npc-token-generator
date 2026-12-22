@@ -1,5 +1,6 @@
 import { applyArt, previousArt, revertArt, sceneTokens } from './art.js';
 import { MODULE_ID, PRESET_SETTING } from './constants.js';
+import { actorTypeChoices, createActorWithArt, placeToken } from './create.js';
 import { combinePrompt, parsePresets } from './presets.js';
 import { getActiveProvider } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
@@ -28,7 +29,11 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/generate.hbs` } };
 
+  // Null in create mode, until an image is picked.
   #actor;
+  #name = '';
+  #type = '';
+  #isPlacing = false;
   #prompt = '';
   // Empty means no style preset.
   #preset = '';
@@ -40,12 +45,13 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #isBusy = false;
 
   constructor(actor, { fromToken = false } = {}) {
-    super({ id: `${MODULE_ID}-${actor.id}` });
+    super({ id: `${MODULE_ID}-${actor?.id ?? 'create'}` });
     this.#actor = actor;
     this.#applyTo = { portrait: true, prototype: true, placed: fromToken };
   }
 
   get title() {
+    if (!this.#actor) return game.i18n.localize('NPCTOKEN.CreateToken');
     return game.i18n.format('NPCTOKEN.Dialog.Title', { name: this.#actor.name });
   }
 
@@ -59,8 +65,17 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       label: game.i18n.format('NPCTOKEN.Dialog.Reference', { number: index + 1 }),
       removeLabel: game.i18n.format('NPCTOKEN.Dialog.RemoveReference', { number: index + 1 }),
     }));
+    const isCreate = !this.#actor;
+    const types = isCreate
+      ? actorTypeChoices(game.documentTypes.Actor, CONFIG.Actor.typeLabels, (key) => game.i18n.localize(key))
+      : [];
     return {
       id: this.id,
+      isCreate,
+      name: this.#name,
+      types: types.map((choice) => ({ ...choice, isSelected: choice.type === this.#type })),
+      hasScene: Boolean(canvas.scene),
+      isPlacing: this.#isPlacing,
       refs,
       hasRefSupport: this.#refLimit() > 0,
       prompt: this.#prompt,
@@ -70,8 +85,8 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       applyTo: this.#applyTo,
       hasTransparentSupport: getActiveProvider().capabilities.transparent,
       isTransparent: this.#isTransparent(),
-      hasPlacedTokens: sceneTokens(canvas.scene, this.#actor).length > 0,
-      canRevert: Boolean(previousArt(this.#actor)),
+      hasPlacedTokens: !isCreate && sceneTokens(canvas.scene, this.#actor).length > 0,
+      canRevert: !isCreate && Boolean(previousArt(this.#actor)),
     };
   }
 
@@ -132,6 +147,14 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const { prompt, preset, portrait, prototype, placed } = this.element.elements;
     this.#prompt = prompt.value;
     this.#preset = preset.value;
+    // Create mode has a name, type and placement instead of targets.
+    if (!this.#actor) {
+      const { actorName, actorType, place } = this.element.elements;
+      this.#name = actorName.value;
+      this.#type = actorType.value;
+      this.#isPlacing = Boolean(place?.checked);
+      return;
+    }
     this.#applyTo = { portrait: portrait.checked, prototype: prototype.checked, placed: Boolean(placed?.checked) };
   }
 
@@ -178,7 +201,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
       const transparent = Boolean(getActiveProvider().capabilities.transparent && this.#isTransparent());
       const style = this.#presets().find(({ name }) => name === this.#preset)?.prompt;
-      const request = { actorId: this.#actor.id, prompt: combinePrompt(prompt, style), refs, transparent };
+      const request = { actorId: this.#actor?.id, prompt: combinePrompt(prompt, style), refs, transparent };
       const blobs = await generateImages(request);
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
@@ -207,10 +230,28 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #pick(event, target) {
     const image = this.#images[Number(target.dataset.index)];
+    if (!this.#actor) return this.#create(image);
     await this.#run(async () => {
       const isApplied = await applyArt(this.#actor, image.blob, this.#targets(), uploadImage);
       if (!isApplied) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.NoTargets'));
       ui.notifications.info(game.i18n.format('NPCTOKEN.Applied', { name: this.#actor.name }));
+      await this.close();
+    });
+  }
+
+  async #create({ blob }) {
+    const name = this.element.elements.actorName.value.trim();
+    if (!name) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyName'));
+    await this.#run(async () => {
+      const actor = await createActorWithArt({ name, type: this.#type }, blob, uploadImage);
+      // The actor is complete by now, so a failed placement must not leave the dialog open to make a second one.
+      if (this.#isPlacing) {
+        await placeToken(actor).catch((error) => {
+          console.error(`${MODULE_ID} |`, error);
+          ui.notifications.error(game.i18n.format('NPCTOKEN.Error.PlaceFailed', { message: error.message }));
+        });
+      }
+      ui.notifications.info(game.i18n.format('NPCTOKEN.Created', { name }));
       await this.close();
     });
   }

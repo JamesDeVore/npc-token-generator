@@ -90,6 +90,23 @@ test('rejects non-owners by the sender Foundry reports, whatever the payload cla
   assert.deepEqual([calls.generated, calls.uploads], [[], []]);
 });
 
+test('art with no actor yet needs ACTOR_CREATE, judged on the sender Foundry reports', async (t) => {
+  const calls = stubClient(t, 'gm');
+  const creator = { id: 'creator', isGM: false, can: (name) => name === 'ACTOR_CREATE' };
+  game.users.get = (id) => ({ ...users, creator })[id];
+  const unowned = { prompt: 'goblin', refs: [image], transparent: true };
+
+  await onSocketMessage(request('generate', unowned), 'creator');
+  assert.deepEqual(calls.sent[0].result, [image]);
+
+  await onSocketMessage(request('generate', { ...unowned, userId: 'creator' }), 'other');
+  await onSocketMessage(request('upload', { image }), 'creator');
+  await onSocketMessage(request('generate', { ...unowned, actorId: 'missing' }), 'creator');
+  assert.deepEqual(calls.sent.slice(1).map((reply) => reply.error),
+    ['NPCTOKEN.Error.CannotCreate', 'NPCTOKEN.Error.NotOwner', 'NPCTOKEN.Error.NotOwner']);
+  assert.deepEqual([calls.generated.length, calls.uploads], [1, []]);
+});
+
 test('ignores messages without exactly one server sender id, and players never handle requests', async (t) => {
   const calls = stubClient(t, 'gm');
   await onSocketMessage(request('generate', payload));

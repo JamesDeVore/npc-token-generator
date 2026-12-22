@@ -1,4 +1,24 @@
 <section>
+  {{#if isCreate}}
+  <div class="form-group">
+    <label for="{{id}}-name">{{localize "NPCTOKEN.Dialog.Name"}}</label>
+    <input type="text" id="{{id}}-name" name="actorName" value="{{name}}" required {{disabled isBusy}}>
+  </div>
+  <div class="form-group">
+    <label for="{{id}}-type">{{localize "NPCTOKEN.Dialog.ActorType"}}</label>
+    <select id="{{id}}-type" name="actorType" {{disabled isBusy}}>
+      {{#each types}}
+      <option value="{{type}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
+      {{/each}}
+    </select>
+  </div>
+  {{#if hasScene}}
+  <div class="form-group">
+    <label for="{{id}}-place">{{localize "NPCTOKEN.Dialog.Place"}}</label>
+    <input type="checkbox" id="{{id}}-place" name="place" {{checked isPlacing}} {{disabled isBusy}}>
+  </div>
+  {{/if}}
+  {{/if}}
   <div class="form-group stacked">
     <label for="{{id}}-prompt">{{localize "NPCTOKEN.Dialog.Prompt"}}</label>
     <textarea id="{{id}}-prompt" name="prompt" rows="3" required>{{prompt}}</textarea>
@@ -25,10 +45,12 @@
         <i class="fa-solid fa-file-import"></i>
         {{localize "NPCTOKEN.Dialog.Browse"}}
       </button>
+      {{#unless isCreate}}
       <button type="button" data-action="currentArt">
         <i class="fa-solid fa-image"></i>
         {{localize "NPCTOKEN.Dialog.CurrentArt"}}
       </button>
+      {{/unless}}
     </div>
     {{#if refs.length}}
     <div class="ref-row">
@@ -44,6 +66,7 @@
   </fieldset>
   {{/if}}
 
+  {{#unless isCreate}}
   <fieldset {{disabled isBusy}}>
     <legend>{{localize "NPCTOKEN.Dialog.ApplyTo"}}</legend>
     <div class="form-group">
@@ -61,6 +84,7 @@
     </div>
     {{/if}}
   </fieldset>
+  {{/unless}}
 
   {{#if hasTransparentSupport}}
   <div class="form-group">
@@ -82,7 +106,7 @@
   {{/if}}
 
   {{#if images.length}}
-  <p class="hint">{{localize "NPCTOKEN.Dialog.PickHint"}}</p>
+  <p class="hint">{{#if isCreate}}{{localize "NPCTOKEN.Dialog.CreateHint"}}{{else}}{{localize "NPCTOKEN.Dialog.PickHint"}}{{/if}}</p>
   <div class="art-grid">
     {{#each images}}
     <button type="button" data-action="pick" data-index="{{@index}}" {{disabled ../isBusy}}>
