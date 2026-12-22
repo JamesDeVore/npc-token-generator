@@ -14,11 +14,16 @@
         "Hint": "The service that generates token art.",
         "Choices": {
           "openai": "OpenAI",
+          "gemini": "Google Gemini",
           "fake": "Placeholder images (testing only)"
         }
       },
       "OpenAIKey": {
         "Name": "OpenAI API key",
+        "Hint": "Saved in this browser only, never sent to players. Enter it again on each computer or browser you GM from."
+      },
+      "GeminiKey": {
+        "Name": "Gemini API key",
         "Hint": "Saved in this browser only, never sent to players. Enter it again on each computer or browser you GM from."
       }
     },
@@ -26,9 +31,9 @@
     "Error": {
       "EmptyPrompt": "Enter a prompt first.",
       "Upload": "The image could not be uploaded.",
-      "MissingKey": "No OpenAI API key in this browser. Add one in the module settings.",
-      "Network": "Could not reach OpenAI. Check your connection and API key.",
-      "BadResponse": "OpenAI returned an unexpected response.",
+      "MissingKey": "No {provider} API key in this browser. Add one in the module settings.",
+      "Network": "Could not reach {provider}. Check your connection and API key.",
+      "BadResponse": "{provider} returned an unexpected response.",
       "Failed": "Token art failed: {message}"
     }
   }

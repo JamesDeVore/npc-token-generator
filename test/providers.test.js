@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { DEFAULT_PROVIDER, getActiveProvider, providers } from '../src/providers/index.js';
+import * as gemini from '../src/providers/gemini.js';
 import { buildRequest, parseResponse } from '../src/providers/openai.js';
 
 const request = { prompt: 'a <goblin> & "friend"', refs: [], n: 4, size: 512, transparent: false };
@@ -9,12 +10,21 @@ const request = { prompt: 'a <goblin> & "friend"', refs: [], n: 4, size: 512, tr
 const PNG_BYTES = [137, 80, 78, 71];
 const apiImages = (n) => ({ data: Array.from({ length: n }, () => ({ b64_json: btoa(String.fromCharCode(...PNG_BYTES)) })) });
 
+const geminiImage = (mimeType = 'image/png') => ({
+  status: 'completed',
+  steps: [
+    { type: 'thought' },
+    { type: 'model_output', content: [{ type: 'image', mime_type: mimeType, data: btoa(String.fromCharCode(...PNG_BYTES)) }] },
+  ],
+});
+
 /** Stubs the key setting and fetch, so no provider ever reaches a real API. */
-function stubApi(t, { apiKey = 'sk-test', status = 200, body = apiImages(4), fetchError } = {}) {
-  globalThis.game = { settings: { get: () => apiKey }, i18n: { localize: (key) => key } };
-  return t.mock.method(globalThis, 'fetch', async () => {
+function stubApi(t, { apiKey = 'sk-test', status = 200, body, fetchError } = {}) {
+  globalThis.game = { settings: { get: () => apiKey }, i18n: { localize: (key) => key, format: (key) => key } };
+  return t.mock.method(globalThis, 'fetch', async (url) => {
     if (fetchError) throw fetchError;
-    return new Response(JSON.stringify(body), { status });
+    const images = url.includes('googleapis') ? geminiImage() : apiImages(4);
+    return new Response(JSON.stringify(body ?? images), { status });
   });
 }
 
@@ -33,7 +43,7 @@ test('every provider meets the interface contract', async (t) => {
 });
 
 test('active provider follows the setting and falls back on an unknown id', () => {
-  for (const [stored, expected] of [['fake', 'fake'], ['openai', 'openai'], ['gone', DEFAULT_PROVIDER]]) {
+  for (const [stored, expected] of [['fake', 'fake'], ['openai', 'openai'], ['gemini', 'gemini'], ['gone', DEFAULT_PROVIDER]]) {
     globalThis.game = { settings: { get: () => stored } };
     assert.equal(getActiveProvider(), providers[expected]);
   }
@@ -93,4 +103,56 @@ test('fake provider returns n distinct image blobs with the prompt escaped', asy
 test('fake provider drops the background when transparent', async () => {
   const [blob] = await providers.fake.generate({ ...request, n: 1, transparent: true });
   assert.ok(!(await blob.text()).includes('<rect'));
+});
+
+test('gemini request carries the model, prompt, output format and key header', () => {
+  const { method, headers, body } = gemini.buildRequest({ ...request, apiKey: 'g-test', size: 1024 });
+
+  assert.equal(method, 'POST');
+  assert.deepEqual(headers, { 'x-goog-api-key': 'g-test', 'Content-Type': 'application/json' });
+  assert.deepEqual(JSON.parse(body), {
+    model: 'gemini-nano-banana-3',
+    input: request.prompt,
+    store: false,
+    response_format: { type: 'image', mime_type: 'image/png', background: 'opaque', aspect_ratio: '1:1', image_size: '1K' },
+  });
+  const large = JSON.parse(gemini.buildRequest({ ...request, size: 2048, transparent: true }).body);
+  assert.equal(large.response_format.background, 'transparent');
+  assert.equal(large.response_format.image_size, '2K');
+});
+
+test('gemini makes one request per image and keeps the key out of the URL', async (t) => {
+  const fetchMock = stubApi(t, { apiKey: 'g-test' });
+  const blobs = await gemini.generate(request);
+
+  assert.equal(blobs.length, 4);
+  assert.equal(fetchMock.mock.callCount(), 4);
+  assert.ok(fetchMock.mock.calls.every(({ arguments: [url] }) => !url.includes('g-test')));
+});
+
+test('gemini decodes the image with the response mime type', async () => {
+  const blob = gemini.parseResponse(200, geminiImage('image/jpeg'));
+
+  assert.equal(blob.type, 'image/jpeg');
+  assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], PNG_BYTES);
+});
+
+test('gemini errors carry the API or model message and HTTP status', async (t) => {
+  stubApi(t, { status: 400, body: [{ error: { message: 'API key not valid.' } }] });
+  await assert.rejects(gemini.generate(request), { message: 'API key not valid. (HTTP 400)' });
+
+  const refusal = { steps: [{ type: 'model_output', content: [{ type: 'text', text: 'I cannot draw that.' }] }] };
+  assert.throws(() => gemini.parseResponse(200, refusal), { message: 'I cannot draw that. (HTTP 200)' });
+  assert.throws(() => gemini.parseResponse(502, null), { message: 'NPCTOKEN.Error.BadResponse (HTTP 502)' });
+});
+
+test('gemini does not call the API without a key', async (t) => {
+  const fetchMock = stubApi(t, { apiKey: '' });
+  await assert.rejects(gemini.generate(request), { message: 'NPCTOKEN.Error.MissingKey' });
+  assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test('gemini network errors never repeat the key', async (t) => {
+  stubApi(t, { fetchError: new TypeError('g-test is an invalid header value') });
+  await assert.rejects(gemini.generate(request), { message: 'NPCTOKEN.Error.Network' });
 });

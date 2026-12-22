@@ -1,4 +1,4 @@
-import { MODULE_ID, OPENAI_KEY_SETTING, PROVIDER_SETTING } from './constants.js';
+import { MODULE_ID, PROVIDER_SETTING } from './constants.js';
 import { DEFAULT_PROVIDER, providers } from './providers/index.js';
 
 export function registerProviderSetting() {
@@ -22,17 +22,20 @@ function passwordInput(field, config) {
 }
 
 /**
- * The key is client-scoped: world settings are sent to every player, this one stays in the GM's browser.
- * Call once `game.user` exists, so players are not shown the field.
+ * Keys are client-scoped: world settings are sent to every player, these stay in the GM's browser.
+ * Call once `game.user` exists, so players are not shown the fields.
  */
-export function registerKeySetting() {
-  game.settings.register(MODULE_ID, OPENAI_KEY_SETTING, {
-    name: 'NPCTOKEN.Settings.OpenAIKey.Name',
-    hint: 'NPCTOKEN.Settings.OpenAIKey.Hint',
-    scope: 'client',
-    config: game.user.isGM,
-    type: new foundry.data.fields.StringField(),
-    input: passwordInput,
-    default: '',
-  });
+export function registerKeySettings() {
+  for (const { keySetting } of Object.values(providers)) {
+    if (!keySetting) continue;
+    game.settings.register(MODULE_ID, keySetting.key, {
+      name: `${keySetting.label}.Name`,
+      hint: `${keySetting.label}.Hint`,
+      scope: 'client',
+      config: game.user.isGM,
+      type: new foundry.data.fields.StringField(),
+      input: passwordInput,
+      default: '',
+    });
+  }
 }
