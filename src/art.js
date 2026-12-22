@@ -1,3 +1,5 @@
+import { MODULE_ID } from './constants.js';
+
 const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 
 export const tokenArtFolder = (worldId) => `worlds/${worldId}/token-art`;
@@ -9,7 +11,44 @@ export function artFilename({ name, id }, mimeType, timestamp) {
   return `${slug || id}-${timestamp}.${EXTENSIONS[mimeType] ?? 'png'}`;
 }
 
-export const artUpdate = (path) => ({ img: path, 'prototypeToken.texture.src': path });
+const PREVIOUS = 'previous';
+
+export const sceneTokens = (scene, actor) => scene?.tokens.filter((token) => token.actorId === actor.id) ?? [];
+
+export const artUpdate = (path, { portrait, prototype }) => ({
+  ...(portrait && { img: path }),
+  ...(prototype && { 'prototypeToken.texture.src': path }),
+});
+
+export const tokenUpdates = (path, tokens) => tokens.map(({ id }) => ({ _id: id, 'texture.src': path }));
+
+export function artSnapshot(actor, { portrait, prototype, scene, tokens }) {
+  const sources = Object.fromEntries(tokens.map((token) => [token.id, token.texture.src]));
+  return {
+    ...(portrait && { img: actor.img }),
+    ...(prototype && { prototype: actor.prototypeToken.texture.src }),
+    ...(tokens.length && { tokens: { [scene.id]: sources } }),
+  };
+}
+
+export function revertPayloads({ img, prototype, tokens = {} }, scenes) {
+  const actor = {
+    ...(img !== undefined && { img }),
+    ...(prototype !== undefined && { 'prototypeToken.texture.src': prototype }),
+    [`flags.${MODULE_ID}.-=${PREVIOUS}`]: null,
+  };
+  // Scenes and tokens may have been deleted since, and updating a missing id throws.
+  const sceneUpdates = Object.entries(tokens).map(([sceneId, sources]) => {
+    const scene = scenes.get(sceneId);
+    const updates = Object.entries(sources)
+      .filter(([id]) => scene?.tokens.has(id))
+      .map(([id, src]) => ({ _id: id, 'texture.src': src }));
+    return { scene, updates };
+  });
+  return { actor, scenes: sceneUpdates.filter(({ updates }) => updates.length) };
+}
+
+export const previousArt = (actor) => actor.getFlag(MODULE_ID, PREVIOUS);
 
 async function ensureFolder(picker, folder) {
   try {
@@ -19,8 +58,11 @@ async function ensureFolder(picker, folder) {
   }
 }
 
-/** Uploads the picked image, then points the actor portrait and prototype token at it. */
-export async function applyArt(actor, blob) {
+/** Uploads the image and applies it to the targets. Returns false, uploading nothing, if there are none. */
+export async function applyArt(actor, blob, targets) {
+  const { portrait, prototype, scene, tokens } = targets;
+  if (!portrait && !prototype && !tokens.length) return false;
+
   const picker = foundry.applications.apps.FilePicker.implementation;
   const folder = tokenArtFolder(game.world.id);
   await ensureFolder(picker, folder);
@@ -30,5 +72,21 @@ export async function applyArt(actor, blob) {
   // upload() reports some failures by returning nothing instead of throwing.
   if (!response?.path) throw new Error(game.i18n.localize('NPCTOKEN.Error.Upload'));
 
-  await actor.update(artUpdate(response.path));
+  // The snapshot is saved before any token changes, so a partial failure can still be reverted.
+  // "==" replaces the old flag; a plain update would merge into it.
+  await actor.update({
+    ...artUpdate(response.path, targets),
+    [`flags.${MODULE_ID}.==${PREVIOUS}`]: artSnapshot(actor, targets),
+  });
+  if (tokens.length) await scene.updateEmbeddedDocuments('Token', tokenUpdates(response.path, tokens));
+  return true;
+}
+
+export async function revertArt(actor) {
+  const previous = previousArt(actor);
+  if (!previous) return;
+  const payloads = revertPayloads(previous, game.scenes);
+  // Tokens first: the flag is only cleared once everything else has been restored.
+  for (const { scene, updates } of payloads.scenes) await scene.updateEmbeddedDocuments('Token', updates);
+  await actor.update(payloads.actor);
 }

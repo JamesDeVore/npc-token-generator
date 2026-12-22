@@ -4,10 +4,35 @@
     <textarea id="{{id}}-prompt" name="prompt" rows="3" required>{{prompt}}</textarea>
   </div>
 
+  <fieldset {{disabled isBusy}}>
+    <legend>{{localize "NPCTOKEN.Dialog.ApplyTo"}}</legend>
+    <div class="form-group">
+      <label for="{{id}}-portrait">{{localize "NPCTOKEN.Dialog.Portrait"}}</label>
+      <input type="checkbox" id="{{id}}-portrait" name="portrait" {{checked applyTo.portrait}}>
+    </div>
+    <div class="form-group">
+      <label for="{{id}}-prototype">{{localize "NPCTOKEN.Dialog.Prototype"}}</label>
+      <input type="checkbox" id="{{id}}-prototype" name="prototype" {{checked applyTo.prototype}}>
+    </div>
+    {{#if hasPlacedTokens}}
+    <div class="form-group">
+      <label for="{{id}}-placed">{{localize "NPCTOKEN.Dialog.Placed"}}</label>
+      <input type="checkbox" id="{{id}}-placed" name="placed" {{checked applyTo.placed}}>
+    </div>
+    {{/if}}
+  </fieldset>
+
   <button type="submit" {{disabled isBusy}}>
     <i class="fa-solid {{#if isBusy}}fa-spinner fa-spin{{else}}fa-wand-magic-sparkles{{/if}}"></i>
     {{localize "NPCTOKEN.Dialog.Generate"}}
   </button>
+
+  {{#if canRevert}}
+  <button type="button" data-action="revert" {{disabled isBusy}}>
+    <i class="fa-solid fa-rotate-left"></i>
+    {{localize "NPCTOKEN.Dialog.Revert"}}
+  </button>
+  {{/if}}
 
   {{#if images.length}}
   <p class="hint">{{localize "NPCTOKEN.Dialog.PickHint"}}</p>

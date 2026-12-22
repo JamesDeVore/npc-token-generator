@@ -5,7 +5,12 @@
       "Title": "Generate token art: {name}",
       "Prompt": "Prompt",
       "Generate": "Generate",
-      "PickHint": "Pick an image to use as the portrait and prototype token.",
+      "PickHint": "Pick an image to apply it to the ticked targets.",
+      "ApplyTo": "Apply to",
+      "Portrait": "Portrait",
+      "Prototype": "Prototype token",
+      "Placed": "Placed tokens on this scene",
+      "Revert": "Revert to previous art",
       "Option": "Use image {number}"
     },
     "Settings": {
@@ -28,8 +33,10 @@
       }
     },
     "Applied": "New art applied to {name}.",
+    "Reverted": "Previous art restored for {name}.",
     "Error": {
       "EmptyPrompt": "Enter a prompt first.",
+      "NoTargets": "Tick at least one target to apply the image to.",
       "Upload": "The image could not be uploaded.",
       "MissingKey": "No {provider} API key in this browser. Add one in the module settings.",
       "Network": "Could not reach {provider}. Check your connection and API key.",

@@ -17,3 +17,18 @@ Hooks.on('getActorContextOptions', (directory, options) => {
     callback: (li) => openGenerateDialog(game.actors.get(li.dataset.entryId)),
   });
 });
+
+Hooks.on('renderTokenHUD', (hud, element) => {
+  // An unlinked token's own actor is a throwaway copy without a prototype token, so use the world actor.
+  const actor = hud.document.baseActor;
+  if (!game.user.isGM || !actor) return;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'control-icon';
+  button.dataset.tooltip = 'NPCTOKEN.GenerateTokenArt';
+  button.ariaLabel = game.i18n.localize('NPCTOKEN.GenerateTokenArt');
+  button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+  button.addEventListener('click', () => openGenerateDialog(actor, { fromToken: true }));
+  element.querySelector('.col.left').append(button);
+});
