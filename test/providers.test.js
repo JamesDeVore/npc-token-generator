@@ -49,6 +49,15 @@ test('active provider follows the setting and falls back on an unknown id', () =
   }
 });
 
+test('active provider switches to the provider whose key is set', () => {
+  const stored = { provider: 'openai', openaiApiKey: '', geminiApiKey: 'g-key' };
+  globalThis.game = { settings: { get: (_, key) => stored[key] } };
+  assert.equal(getActiveProvider(), providers.gemini);
+
+  stored.geminiApiKey = '';
+  assert.equal(getActiveProvider(), providers.openai);
+});
+
 test('openai request carries the model, count, size, background and key', () => {
   const { method, headers, body } = buildRequest({ ...request, apiKey: 'sk-test', size: 1024 });
 

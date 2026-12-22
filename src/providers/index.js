@@ -7,6 +7,11 @@ export const providers = { openai, gemini, fake };
 
 export const DEFAULT_PROVIDER = 'openai';
 
-/** The provider the GM selected, or the default if the stored id is no longer registered. */
-export const getActiveProvider = () =>
-  providers[game.settings.get(MODULE_ID, PROVIDER_SETTING)] ?? providers[DEFAULT_PROVIDER];
+const hasKey = ({ keySetting }) => Boolean(game.settings.get(MODULE_ID, keySetting.key));
+
+/** The provider the GM selected, unless this browser has no key for it but has one for another provider. */
+export function getActiveProvider() {
+  const chosen = providers[game.settings.get(MODULE_ID, PROVIDER_SETTING)] ?? providers[DEFAULT_PROVIDER];
+  if (!chosen.keySetting || hasKey(chosen)) return chosen;
+  return Object.values(providers).find((provider) => provider.keySetting && hasKey(provider)) ?? chosen;
+}
