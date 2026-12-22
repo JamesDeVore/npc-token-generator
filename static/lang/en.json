@@ -4,6 +4,8 @@
     "Dialog": {
       "Title": "Generate token art: {name}",
       "Prompt": "Prompt",
+      "Style": "Style",
+      "None": "None",
       "Generate": "Generate",
       "References": "Reference images",
       "Upload": "Upload images",
@@ -29,6 +31,10 @@
           "gemini": "Google Gemini",
           "fake": "Placeholder images (testing only)"
         }
+      },
+      "StylePresets": {
+        "Name": "Style presets",
+        "Hint": "One preset per line, written as Name: prompt text. Lines without both parts are ignored."
       },
       "OpenAIKey": {
         "Name": "OpenAI API key",

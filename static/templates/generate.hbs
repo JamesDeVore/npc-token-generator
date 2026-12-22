@@ -3,6 +3,15 @@
     <label for="{{id}}-prompt">{{localize "NPCTOKEN.Dialog.Prompt"}}</label>
     <textarea id="{{id}}-prompt" name="prompt" rows="3" required>{{prompt}}</textarea>
   </div>
+  <div class="form-group">
+    <label for="{{id}}-preset">{{localize "NPCTOKEN.Dialog.Style"}}</label>
+    <select id="{{id}}-preset" name="preset" {{disabled isBusy}}>
+      <option value="">{{localize "NPCTOKEN.Dialog.None"}}</option>
+      {{#each presets}}
+      <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+      {{/each}}
+    </select>
+  </div>
 
   {{#if hasRefSupport}}
   <fieldset {{disabled isBusy}}>

@@ -1,5 +1,6 @@
 import { applyArt, previousArt, revertArt, sceneTokens } from './art.js';
-import { MODULE_ID } from './constants.js';
+import { MODULE_ID, PRESET_SETTING } from './constants.js';
+import { combinePrompt, parsePresets } from './presets.js';
 import { getActiveProvider } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
 
@@ -28,6 +29,8 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #actor;
   #prompt = '';
+  // Empty means no style preset.
+  #preset = '';
   #applyTo;
   // Undefined until the user ticks or unticks it; until then it follows the targets.
   #transparent;
@@ -60,6 +63,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       refs,
       hasRefSupport: this.#refLimit() > 0,
       prompt: this.#prompt,
+      presets: this.#presets().map(({ name }) => ({ name, isSelected: name === this.#preset })),
       images,
       isBusy: this.#isBusy,
       applyTo: this.#applyTo,
@@ -78,6 +82,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!transparent) return;
     transparent.addEventListener('change', () => { this.#transparent = transparent.checked; });
     for (const target of [prototype, placed]) target?.addEventListener('change', () => this.#followTargets());
+  }
+
+  #presets() {
+    return parsePresets(game.settings.get(MODULE_ID, PRESET_SETTING));
   }
 
   #isTransparent() {
@@ -120,8 +128,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   // Rendering replaces the form, so keep what the user typed and ticked.
   #saveInputs() {
-    const { prompt, portrait, prototype, placed } = this.element.elements;
+    const { prompt, preset, portrait, prototype, placed } = this.element.elements;
     this.#prompt = prompt.value;
+    this.#preset = preset.value;
     this.#applyTo = { portrait: portrait.checked, prototype: prototype.checked, placed: Boolean(placed?.checked) };
   }
 
@@ -168,7 +177,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
       const provider = getActiveProvider();
       const transparent = provider.capabilities.transparent && this.#isTransparent();
-      const blobs = await provider.generate({ prompt, refs, n: 4, size: 1024, transparent });
+      const style = this.#presets().find(({ name }) => name === this.#preset)?.prompt;
+      const request = { prompt: combinePrompt(prompt, style), refs, n: 4, size: 1024, transparent };
+      const blobs = await provider.generate(request);
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
     });

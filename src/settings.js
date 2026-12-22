@@ -1,4 +1,5 @@
-import { MODULE_ID, PROVIDER_SETTING } from './constants.js';
+import { MODULE_ID, PRESET_SETTING, PROVIDER_SETTING } from './constants.js';
+import { DEFAULT_PRESETS } from './presets.js';
 import { DEFAULT_PROVIDER, providers } from './providers/index.js';
 
 export function registerProviderSetting() {
@@ -11,6 +12,22 @@ export function registerProviderSetting() {
     type: String,
     choices: Object.fromEntries(choices),
     default: DEFAULT_PROVIDER,
+  });
+}
+
+function textareaInput(field, config) {
+  return foundry.applications.fields.createTextareaInput({ ...config, rows: 6 });
+}
+
+export function registerPresetSetting() {
+  game.settings.register(MODULE_ID, PRESET_SETTING, {
+    name: 'NPCTOKEN.Settings.StylePresets.Name',
+    hint: 'NPCTOKEN.Settings.StylePresets.Hint',
+    scope: 'world',
+    config: true,
+    type: new foundry.data.fields.StringField(),
+    input: textareaInput,
+    default: DEFAULT_PRESETS,
   });
 }
 

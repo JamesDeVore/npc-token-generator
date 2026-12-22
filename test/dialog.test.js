@@ -5,7 +5,7 @@ import { providers } from '../src/providers/index.js';
 /** Just enough of ApplicationV2 to drive the dialog's handlers. */
 class Application {
   element = {
-    elements: { prompt: { value: 'goblin' }, portrait: { checked: true }, prototype: { checked: true } },
+    elements: { prompt: { value: 'goblin' }, preset: { value: '' }, portrait: { checked: true }, prototype: { checked: true } },
   };
 
   async render() {
@@ -24,7 +24,7 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
   globalThis.foundry = {
     applications: { api: { ApplicationV2: Application, HandlebarsApplicationMixin: (Base) => Base } },
   };
-  globalThis.game = { settings: { get: () => 'stub' }, i18n: { localize: (key) => key, format: (key) => key } };
+  globalThis.game = { settings: { get: (module, key) => (key === 'stylePresets' ? 'Ink: ink wash' : 'stub') }, i18n: { localize: (key) => key, format: (key) => key } };
   globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
   globalThis.CONST = { DEFAULT_TOKEN: 'icons/svg/mystery-man.svg' };
   providers.stub = {
@@ -55,6 +55,11 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
   await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
   assert.equal(calls[0].refs.length, 1);
   assert.ok(calls[0].refs[0] instanceof Blob);
+  assert.equal(calls[0].prompt, 'goblin');
+
+  dialog.element.elements.preset.value = 'Ink';
+  await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
+  assert.equal(calls[1].prompt, 'goblin. Style: ink wash');
 
   dialog._onClose();
   assert.equal(revoke.mock.callCount(), 1);
@@ -92,6 +97,7 @@ test('the transparency flag follows the token targets until set by hand', async 
   };
   const elements = {
     prompt: { value: 'goblin' },
+    preset: { value: '' },
     portrait: checkbox(true),
     prototype: checkbox(true),
     transparent: checkbox(true),

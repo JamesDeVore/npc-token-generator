@@ -1,10 +1,11 @@
 import { MODULE_ID } from './constants.js';
 import { openGenerateDialog } from './dialog.js';
-import { registerKeySettings, registerProviderSetting } from './settings.js';
+import { registerKeySettings, registerPresetSetting, registerProviderSetting } from './settings.js';
 
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | init`);
   registerProviderSetting();
+  registerPresetSetting();
 });
 
 Hooks.once('ready', registerKeySettings);
