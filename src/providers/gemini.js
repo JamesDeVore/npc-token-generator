@@ -12,15 +12,26 @@ const toImageSize = (size) => {
   return size > 1024 ? '2K' : '1K';
 };
 
-/** Fetch options for one image: the Interactions API has no image count. */
-export function buildRequest({ apiKey, prompt, size, transparent }) {
+/** A Blob as an inline image part of an Interactions `input` array. */
+async function toImagePart(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  // Chunked, because spreading a whole image into one call overflows the stack.
+  let binary = '';
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+  return { type: 'image', mime_type: blob.type, data: btoa(binary) };
+}
+
+/** Fetch options for one image: the Interactions API has no image count. `images` are parts from the refs. */
+export function buildRequest({ apiKey, prompt, images = [], size, transparent }) {
   return {
     method: 'POST',
     // No Api-Revision header, although Google's samples send one: the CORS preflight rejects it.
     headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL,
-      input: prompt,
+      input: images.length ? [{ type: 'text', text: prompt }, ...images] : prompt,
       // Google keeps interactions for weeks unless told not to.
       store: false,
       response_format: {
@@ -63,12 +74,13 @@ async function requestImage(request) {
 }
 
 /** `n` images from Gemini, one request each, using the key stored in this browser. */
-// shortcut: `refs` are ignored, add them to `input` when reference images land (issue #5).
+// shortcut: refs go inline and Google caps the request at 20 MB, resize them or use the File API if users hit that.
 // shortcut: one failed request discards the other paid images, keep the successes if that happens often.
-export async function generate({ prompt, n, size, transparent }) {
+export async function generate({ prompt, refs, n, size, transparent }) {
   const apiKey = game.settings.get(MODULE_ID, GEMINI_KEY_SETTING);
   if (!apiKey) throw new Error(game.i18n.format('NPCTOKEN.Error.MissingKey', { provider: 'Gemini' }));
 
-  const request = buildRequest({ apiKey, prompt, size, transparent });
+  const images = await Promise.all(refs.map(toImagePart));
+  const request = buildRequest({ apiKey, prompt, images, size, transparent });
   return Promise.all(Array.from({ length: n }, () => requestImage(request)));
 }

@@ -13,3 +13,21 @@
   width: 100%;
   border: none;
 }
+
+.npc-token-generator .ref-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.npc-token-generator .ref {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.npc-token-generator .ref img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+}

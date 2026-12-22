@@ -5,6 +5,12 @@
       "Title": "Generate token art: {name}",
       "Prompt": "Prompt",
       "Generate": "Generate",
+      "References": "Reference images",
+      "Upload": "Upload images",
+      "Browse": "Browse files",
+      "CurrentArt": "Use current art",
+      "Reference": "Reference image {number}",
+      "RemoveReference": "Remove reference image {number}",
       "PickHint": "Pick an image to apply it to the ticked targets.",
       "ApplyTo": "Apply to",
       "Portrait": "Portrait",
@@ -41,6 +47,10 @@
       "MissingKey": "No {provider} API key in this browser. Add one in the module settings.",
       "Network": "Could not reach {provider}. Check your connection and API key.",
       "BadResponse": "{provider} returned an unexpected response.",
+      "RefRejected": "Skipped {count} reference image(s): use PNG, JPEG or WebP under 20 MB.",
+      "RefLimit": "Only {limit} reference image(s) can be attached.",
+      "RefLoad": "That image could not be loaded.",
+      "NoArt": "This actor has no art of its own yet.",
       "Failed": "Token art failed: {message}"
     }
   }

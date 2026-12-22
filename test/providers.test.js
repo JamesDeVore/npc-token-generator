@@ -156,3 +156,48 @@ test('gemini network errors never repeat the key', async (t) => {
   stubApi(t, { fetchError: new TypeError('g-test is an invalid header value') });
   await assert.rejects(gemini.generate(request), { message: 'NPCTOKEN.Error.Network' });
 });
+
+const REFS = [new Blob([new Uint8Array(PNG_BYTES)], { type: 'image/png' }), new Blob(['jpg'], { type: 'image/jpeg' })];
+
+test('openai sends refs to the edits endpoint as multipart', async (t) => {
+  const fetchMock = stubApi(t);
+  await providers.openai.generate({ ...request, refs: REFS });
+  const [url, { headers, body }] = fetchMock.mock.calls[0].arguments;
+
+  assert.equal(url, 'https://api.openai.com/v1/images/edits');
+  assert.deepEqual(headers, { Authorization: 'Bearer sk-test' });
+  const fields = Object.fromEntries([...body].filter(([name]) => name !== 'image[]'));
+  assert.deepEqual(fields, {
+    model: 'gpt-image-2.6-flare',
+    prompt: request.prompt,
+    n: '4',
+    size: '512x512',
+    background: 'opaque',
+    output_format: 'png',
+  });
+  assert.deepEqual(body.getAll('image[]').map(({ name, type }) => [name, type]), [
+    ['ref-1.png', 'image/png'],
+    ['ref-2.jpeg', 'image/jpeg'],
+  ]);
+});
+
+test('openai uses the generations endpoint without refs', async (t) => {
+  const fetchMock = stubApi(t);
+  await providers.openai.generate(request);
+  assert.equal(fetchMock.mock.calls[0].arguments[0], 'https://api.openai.com/v1/images/generations');
+});
+
+test('gemini sends refs as base64 image parts after the prompt', async (t) => {
+  const fetchMock = stubApi(t);
+  // Larger than one encoding chunk.
+  const large = new Uint8Array(100_000).map((_, index) => index % 251);
+  await gemini.generate({ ...request, n: 1, refs: [...REFS, new Blob([large], { type: 'image/webp' })] });
+  const { input } = JSON.parse(fetchMock.mock.calls[0].arguments[1].body);
+
+  assert.deepEqual(input.slice(0, 2), [
+    { type: 'text', text: request.prompt },
+    { type: 'image', mime_type: 'image/png', data: btoa(String.fromCharCode(...PNG_BYTES)) },
+  ]);
+  assert.equal(input[3].mime_type, 'image/webp');
+  assert.equal(input[3].data, Buffer.from(large).toString('base64'));
+});

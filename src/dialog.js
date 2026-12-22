@@ -1,6 +1,7 @@
 import { applyArt, previousArt, revertArt, sceneTokens } from './art.js';
 import { MODULE_ID } from './constants.js';
 import { getActiveProvider } from './providers/index.js';
+import { refLimit, sortRefs } from './refs.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -11,7 +12,13 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { icon: 'fa-solid fa-wand-magic-sparkles' },
     position: { width: 480 },
     form: { handler: GenerateArtDialog.#generate, closeOnSubmit: false },
-    actions: { pick: GenerateArtDialog.#pick, revert: GenerateArtDialog.#revert },
+    actions: {
+      browse: GenerateArtDialog.#browse,
+      currentArt: GenerateArtDialog.#useCurrentArt,
+      removeRef: GenerateArtDialog.#removeRef,
+      pick: GenerateArtDialog.#pick,
+      revert: GenerateArtDialog.#revert,
+    },
   };
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/generate.hbs` } };
@@ -20,6 +27,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #prompt = '';
   #applyTo;
   #images = [];
+  #refs = [];
   #isBusy = false;
 
   constructor(actor, { fromToken = false } = {}) {
@@ -37,8 +45,15 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       url,
       label: game.i18n.format('NPCTOKEN.Dialog.Option', { number: index + 1 }),
     }));
+    const refs = this.#refs.map(({ url }, index) => ({
+      url,
+      label: game.i18n.format('NPCTOKEN.Dialog.Reference', { number: index + 1 }),
+      removeLabel: game.i18n.format('NPCTOKEN.Dialog.RemoveReference', { number: index + 1 }),
+    }));
     return {
       id: this.id,
+      refs,
+      hasRefSupport: this.#refLimit() > 0,
       prompt: this.#prompt,
       images,
       isBusy: this.#isBusy,
@@ -46,6 +61,41 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       hasPlacedTokens: sceneTokens(canvas.scene, this.#actor).length > 0,
       canRevert: Boolean(previousArt(this.#actor)),
     };
+  }
+
+  _onRender(context, options) {
+    super._onRender(context, options);
+    this.element.querySelector('input[type="file"]')
+      ?.addEventListener('change', ({ target }) => this.#addRefs([...target.files]));
+  }
+
+  #refLimit() {
+    return refLimit(getActiveProvider().capabilities.maxRefs);
+  }
+
+  async #addRefs(blobs) {
+    // The file picker and fetches can finish after the dialog was closed.
+    if (!this.rendered) return;
+    const limit = this.#refLimit();
+    const { accepted, rejected, extra } = sortRefs(blobs, this.#refs.length, limit);
+    if (rejected) ui.notifications.warn(game.i18n.format('NPCTOKEN.Error.RefRejected', { count: rejected }));
+    if (extra) ui.notifications.warn(game.i18n.format('NPCTOKEN.Error.RefLimit', { limit }));
+    this.#refs.push(...accepted.map((blob) => ({ blob, url: URL.createObjectURL(blob) })));
+    this.#saveInputs();
+    await this.render();
+  }
+
+  async #addRefFromPath(path) {
+    let blob;
+    try {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      blob = await response.blob();
+    } catch (error) {
+      console.error(`${MODULE_ID} |`, error);
+      return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.RefLoad'));
+    }
+    await this.#addRefs([blob]);
   }
 
   // Rendering replaces the form, so keep what the user typed and ticked.
@@ -64,6 +114,8 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   _onClose(options) {
     super._onClose(options);
     this.#discardImages();
+    for (const { url } of this.#refs) URL.revokeObjectURL(url);
+    this.#refs = [];
   }
 
   #discardImages() {
@@ -92,10 +144,32 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const prompt = formData.object.prompt.trim();
     if (!prompt) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyPrompt'));
     await this.#run(async () => {
-      const blobs = await getActiveProvider().generate({ prompt, refs: [], n: 4, size: 1024, transparent: false });
+      // The provider setting may have changed since the references were attached.
+      const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
+      const blobs = await getActiveProvider().generate({ prompt, refs, n: 4, size: 1024, transparent: false });
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
     });
+  }
+
+  static async #browse() {
+    const Picker = foundry.applications.apps.FilePicker.implementation;
+    await new Picker({ type: 'image', callback: (path) => this.#addRefFromPath(path) }).render({ force: true });
+  }
+
+  static async #useCurrentArt() {
+    const { img } = this.#actor;
+    if (!img || img === CONST.DEFAULT_TOKEN) {
+      return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.NoArt'));
+    }
+    await this.#addRefFromPath(img);
+  }
+
+  static async #removeRef(event, target) {
+    const [ref] = this.#refs.splice(Number(target.dataset.index), 1);
+    URL.revokeObjectURL(ref.url);
+    this.#saveInputs();
+    await this.render();
   }
 
   static async #pick(event, target) {
