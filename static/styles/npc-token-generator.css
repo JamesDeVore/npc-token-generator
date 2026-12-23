@@ -49,3 +49,8 @@
   flex: 0 0 auto;
   width: auto;
 }
+
+.npc-token-generator details.refs summary {
+  cursor: pointer;
+  margin-bottom: 0.25rem;
+}

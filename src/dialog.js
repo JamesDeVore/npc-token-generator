@@ -52,6 +52,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #count = 2;
   #refs = [];
   #isBusy = false;
+  #isRefsOpen = false;
 
   constructor(actor, { fromToken = false } = {}) {
     super({ id: `${MODULE_ID}-${actor?.id ?? 'create'}` });
@@ -89,6 +90,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       canPlaceTokenOnly: Boolean(canvas.scene) && game.user.can('TOKEN_CREATE'),
       isTokenOnly: this.#isTokenOnly,
       refs,
+      isRefsOpen: this.#isRefsOpen,
       hasRefSupport: this.#refLimit() > 0,
       prompt: this.#prompt,
       details: this.#details,
@@ -106,6 +108,11 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    // Not awaited: Foundry queues renders, so waiting here for the one that shows the images would deadlock.
+    this.#addDefaultRefs();
+  }
+
+  async #addDefaultRefs() {
     for (const path of defaultRefPaths()) await this.#addRefFromPath(path);
   }
 
@@ -113,6 +120,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender(context, options);
     this.element.querySelector('input[type="file"]')
       ?.addEventListener('change', ({ target }) => this.#addRefs([...target.files]));
+    // Rendering replaces the element, so remember whether it was open.
+    this.element.querySelector('details.refs')
+      ?.addEventListener('toggle', ({ target }) => { this.#isRefsOpen = target.open; });
     // Token-only hides the actor fields, so render again.
     this.element.elements.tokenOnly?.addEventListener('change', () => {
       this.#saveInputs();

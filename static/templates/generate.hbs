@@ -49,36 +49,38 @@
   </div>
 
   {{#if hasRefSupport}}
-  <fieldset {{disabled isBusy}}>
-    <legend>{{localize "NPCTOKEN.Dialog.References"}}</legend>
-    <div class="form-group">
-      <label for="{{id}}-upload">{{localize "NPCTOKEN.Dialog.Upload"}}</label>
-      <input type="file" id="{{id}}-upload" accept="image/*" multiple>
-    </div>
-    <div class="flexrow">
-      <button type="button" data-action="browse">
-        <i class="fa-solid fa-file-import"></i>
-        {{localize "NPCTOKEN.Dialog.Browse"}}
-      </button>
-      {{#unless isCreate}}
-      <button type="button" data-action="currentArt">
-        <i class="fa-solid fa-image"></i>
-        {{localize "NPCTOKEN.Dialog.CurrentArt"}}
-      </button>
-      {{/unless}}
-    </div>
-    {{#if refs.length}}
-    <div class="ref-row">
-      {{#each refs}}
-      <div class="ref">
-        <img src="{{url}}" alt="{{label}}">
-        <button type="button" class="icon fa-solid fa-xmark" data-action="removeRef" data-index="{{@index}}"
-          aria-label="{{removeLabel}}" data-tooltip="{{removeLabel}}"></button>
+  <details class="refs" {{#if isRefsOpen}}open{{/if}}>
+    <summary>{{localize "NPCTOKEN.Dialog.References"}} ({{refs.length}})</summary>
+    <fieldset {{disabled isBusy}}>
+      <div class="form-group">
+        <label for="{{id}}-upload">{{localize "NPCTOKEN.Dialog.Upload"}}</label>
+        <input type="file" id="{{id}}-upload" accept="image/*" multiple>
       </div>
-      {{/each}}
-    </div>
-    {{/if}}
-  </fieldset>
+      <div class="flexrow">
+        <button type="button" data-action="browse">
+          <i class="fa-solid fa-file-import"></i>
+          {{localize "NPCTOKEN.Dialog.Browse"}}
+        </button>
+        {{#unless isCreate}}
+        <button type="button" data-action="currentArt">
+          <i class="fa-solid fa-image"></i>
+          {{localize "NPCTOKEN.Dialog.CurrentArt"}}
+        </button>
+        {{/unless}}
+      </div>
+      {{#if refs.length}}
+      <div class="ref-row">
+        {{#each refs}}
+        <div class="ref">
+          <img src="{{url}}" alt="{{label}}">
+          <button type="button" class="icon fa-solid fa-xmark" data-action="removeRef" data-index="{{@index}}"
+            aria-label="{{removeLabel}}" data-tooltip="{{removeLabel}}"></button>
+        </div>
+        {{/each}}
+      </div>
+      {{/if}}
+    </fieldset>
+  </details>
   {{/if}}
 
   {{#unless isCreate}}

@@ -14,6 +14,8 @@ class Application {
     return this;
   }
 
+  async _onFirstRender() {}
+
   _onRender() {}
 
   _onClose() {}
@@ -206,4 +208,22 @@ test('actor type defaults to npc, else the first type', async () => {
   assert.equal(defaultActorType([{ type: 'character' }, { type: 'npc' }]), 'npc');
   assert.equal(defaultActorType([{ type: 'hero' }, { type: 'villain' }]), 'hero');
   assert.equal(defaultActorType([]), undefined);
+});
+
+test('loading default references does not hold up the first render', async (t) => {
+  globalThis.game.settings = { get: (module, key) => (key === 'defaultRef1' ? 'worlds/w/style.png' : '') };
+  t.mock.method(globalThis, 'fetch', async () => new Response('art', { headers: { 'Content-Type': 'image/png' } }));
+
+  const { openGenerateDialog } = await import('../src/dialog.js');
+  const dialog = await openGenerateDialog({ id: 'ghi', name: 'Grik', type: 'npc', system: {}, items: [] });
+  // Foundry queues renders, so one requested here only starts once the first has finished.
+  let finishFirstRender;
+  const firstRender = new Promise((resolve) => { finishFirstRender = resolve; });
+  const render = t.mock.method(dialog, 'render', () => firstRender);
+
+  const timeout = new Promise((resolve) => { setTimeout(resolve, 100, 'deadlock'); });
+  assert.notEqual(await Promise.race([dialog._onFirstRender(), timeout]), 'deadlock');
+  finishFirstRender();
+  await timeout;
+  assert.equal(render.mock.callCount(), 1);
 });
