@@ -20,6 +20,8 @@ export const artUpdate = (path, { portrait, prototype }) => ({
   ...(prototype && { 'prototypeToken.texture.src': path }),
 });
 
+export const hasTargets = ({ portrait, prototype, tokens }) => Boolean(portrait || prototype || tokens.length);
+
 export const tokenUpdates = (path, tokens) => tokens.map(({ id }) => ({ _id: id, 'texture.src': path }));
 
 export function artSnapshot(actor, { portrait, prototype, scene, tokens }) {
@@ -71,10 +73,9 @@ export async function storeImage(actor, blob) {
   return response.path;
 }
 
-/** Uploads the image and applies it to the targets. Returns false, uploading nothing, if there are none. */
+/** Uploads the image and applies it to the targets. */
 export async function applyArt(actor, blob, targets, upload = storeImage) {
-  const { portrait, prototype, scene, tokens } = targets;
-  if (!portrait && !prototype && !tokens.length) return false;
+  const { scene, tokens } = targets;
   const path = await upload(actor, blob);
 
   // The snapshot is saved before any token changes, so a partial failure can still be reverted.
@@ -84,7 +85,6 @@ export async function applyArt(actor, blob, targets, upload = storeImage) {
     [`flags.${MODULE_ID}.==${PREVIOUS}`]: artSnapshot(actor, targets),
   });
   if (tokens.length) await scene.updateEmbeddedDocuments('Token', tokenUpdates(path, tokens));
-  return true;
 }
 
 export async function revertArt(actor) {

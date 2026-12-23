@@ -1,4 +1,4 @@
-import { applyArt, previousArt, revertArt, sceneTokens } from './art.js';
+import { applyArt, hasTargets, previousArt, revertArt, sceneTokens } from './art.js';
 import { MODULE_ID, PRESET_SETTING } from './constants.js';
 import { actorDetails, MAX_DETAILS } from './context.js';
 import { actorTypeChoices, createActorWithArt, placeToken, placeTokenOnly } from './create.js';
@@ -15,6 +15,11 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 export const defaultActorType = (types) => types.find(({ type }) => type === 'npc')?.type ?? types[0]?.type;
 
 export const defaultTransparent = ({ prototype, placed }) => Boolean(prototype || placed);
+
+function reportError(error, key = 'NPCTOKEN.Error.Failed') {
+  console.error(`${MODULE_ID} |`, error);
+  ui.notifications.error(game.i18n.format(key, { message: error.message }));
+}
 
 class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -53,11 +58,11 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #refs = [];
   // The running job: 'generate', 'apply' or 'revert'. Null when idle.
   #task = null;
-  #picked;
   #isRefsOpen = false;
 
   constructor(actor, { fromToken = false } = {}) {
-    super({ id: `${MODULE_ID}-${actor?.id ?? 'create'}` });
+    // Foundry fills in {id} per window, so a dialog reopened by a failed apply cannot replace a newer one.
+    super({ id: `${MODULE_ID}-{id}` });
     this.#actor = actor;
     this.#applyTo = { portrait: true, prototype: true, placed: fromToken };
     if (actor) this.#details = actorDetails(actor);
@@ -71,7 +76,6 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     const images = this.#images.map((image, index) => ({
       url: image.url,
-      isPicked: image === this.#picked,
       label: game.i18n.format('NPCTOKEN.Dialog.Option', { number: index + 1 }),
     }));
     const refs = this.#refs.map(({ url }, index) => ({
@@ -104,7 +108,6 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       images,
       isBusy: Boolean(this.#task),
       isGenerating: this.#task === 'generate',
-      isApplying: this.#task === 'apply',
       isReverting: this.#task === 'revert',
       applyTo: this.#applyTo,
       hasTransparentSupport: getActiveProvider().capabilities.transparent,
@@ -117,7 +120,8 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     // Not awaited: Foundry queues renders, so waiting here for the one that shows the images would deadlock.
-    this.#addDefaultRefs();
+    // Images are only here already when a failed apply reopens the dialog, which kept its references.
+    if (!this.#images.length) this.#addDefaultRefs();
   }
 
   async #addDefaultRefs() {
@@ -212,6 +216,11 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onClose(options) {
     super._onClose(options);
+    // The dialog reopens if the apply fails, so keep everything until it is done.
+    if (this.#task !== 'apply') this.#release();
+  }
+
+  #release() {
     this.#discardImages();
     for (const { url } of this.#refs) URL.revokeObjectURL(url);
     this.#refs = [];
@@ -231,11 +240,27 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     try {
       await job();
     } catch (error) {
-      console.error(`${MODULE_ID} |`, error);
-      ui.notifications.error(game.i18n.format('NPCTOKEN.Error.Failed', { message: error.message }));
+      reportError(error);
     } finally {
       this.#task = null;
       await this.render();
+    }
+  }
+
+  // Closes at once so the user can carry on, and reopens with the images intact if the job fails.
+  async #applyInBackground(job) {
+    if (this.#task) return;
+    this.#saveInputs();
+    this.#task = 'apply';
+    ui.notifications.info(game.i18n.localize('NPCTOKEN.Applying'));
+    await this.close();
+    try {
+      await job();
+      this.#release();
+    } catch (error) {
+      reportError(error);
+      this.#task = null;
+      await this.render({ force: true });
     }
   }
 
@@ -282,13 +307,14 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #pick(event, target) {
     const image = this.#images[Number(target.dataset.index)];
-    this.#picked = image;
     if (!this.#actor) return this.#create(image);
-    await this.#run('apply', async () => {
-      const isApplied = await applyArt(this.#actor, image.blob, this.#targets(), uploadImage);
-      if (!isApplied) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.NoTargets'));
+    this.#saveInputs();
+    // Read now, because the user may change scene while the upload runs.
+    const targets = this.#targets();
+    if (!hasTargets(targets)) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.NoTargets'));
+    await this.#applyInBackground(async () => {
+      await applyArt(this.#actor, image.blob, targets, uploadImage);
       ui.notifications.info(game.i18n.format('NPCTOKEN.Applied', { name: this.#actor.name }));
-      await this.close();
     });
   }
 
@@ -296,25 +322,20 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const name = this.element.elements.actorName.value.trim();
     if (!name) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyName'));
     if (this.element.elements.tokenOnly?.checked) return this.#createTokenOnly(name, blob);
-    await this.#run('apply', async () => {
+    await this.#applyInBackground(async () => {
       const actor = await createActorWithArt({ name, type: this.#type }, blob, uploadImage);
-      // The actor is complete by now, so a failed placement must not leave the dialog open to make a second one.
+      // The actor is complete by now, so a failed placement must not reopen the dialog to make a second one.
       if (this.#isPlacing) {
-        await placeToken(actor).catch((error) => {
-          console.error(`${MODULE_ID} |`, error);
-          ui.notifications.error(game.i18n.format('NPCTOKEN.Error.PlaceFailed', { message: error.message }));
-        });
+        await placeToken(actor).catch((error) => reportError(error, 'NPCTOKEN.Error.PlaceFailed'));
       }
       ui.notifications.info(game.i18n.format('NPCTOKEN.Created', { name }));
-      await this.close();
     });
   }
 
   async #createTokenOnly(name, blob) {
-    await this.#run('apply', async () => {
+    await this.#applyInBackground(async () => {
       await placeTokenOnly(name, await uploadTokenImage(name, blob));
       ui.notifications.info(game.i18n.format('NPCTOKEN.Placed', { name }));
-      await this.close();
     });
   }
 

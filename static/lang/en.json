@@ -15,8 +15,7 @@
       "CurrentArt": "Use current art",
       "Reference": "Reference image {number}",
       "RemoveReference": "Remove reference image {number}",
-      "Applying": "Applying the image you picked…",
-      "PickHint": "Pick an image to apply it to the ticked targets.",
+      "PickHint": "Pick an image to apply it.",
       "ApplyTo": "Apply to",
       "Portrait": "Portrait",
       "Prototype": "Prototype token",
@@ -27,17 +26,16 @@
       "Name": "Name",
       "ActorType": "Actor type",
       "Place": "Place on current scene",
-      "CreateHint": "Pick an image to create the actor with it.",
+      "CreateHint": "Pick an image to create the actor.",
       "TokenOnly": "Token only (no actor)",
-      "TokenOnlyHint": "Pick an image to place a token with it. It has no actor, so no sheet or stats.",
-      "Count": "Images to choose from",
+      "TokenOnlyHint": "Pick an image to place the token.",
+      "Count": "Images to generate",
       "Details": "Character details",
-      "DetailsHint": "Taken from the actor's notes and items and sent with the prompt. Edit or clear it before generating."
+      "DetailsHint": "From the actor's notes and items. Sent with the prompt."
     },
     "Settings": {
       "Provider": {
         "Name": "Image provider",
-        "Hint": "The service that generates token art.",
         "Choices": {
           "openai": "OpenAI",
           "gemini": "Google Gemini",
@@ -46,7 +44,7 @@
       },
       "OpenAIQuality": {
         "Name": "OpenAI image quality",
-        "Hint": "Higher quality costs more per image. Maximum costs almost five times as much as Medium. Does not affect other providers.",
+        "Hint": "Higher quality costs more. Maximum costs almost five times as much as Medium.",
         "Choices": {
           "low": "Low",
           "medium": "Medium",
@@ -57,27 +55,28 @@
       },
       "StylePresets": {
         "Name": "Style presets",
-        "Hint": "One preset per line, written as Name: prompt text. Lines without both parts are ignored."
+        "Hint": "One per line, as Name: prompt text. Other lines are ignored."
       },
       "OpenAIKey": {
         "Name": "OpenAI API key",
-        "Hint": "Saved in this browser only, never sent to players. Enter it again on each computer or browser you GM from."
+        "Hint": "Saved in this browser only, never sent to players."
       },
       "GeminiKey": {
         "Name": "Gemini API key",
-        "Hint": "Saved in this browser only, never sent to players. Enter it again on each computer or browser you GM from."
+        "Hint": "Saved in this browser only, never sent to players."
       },
       "DefaultRef": {
         "Name": "Default reference image {number}",
-        "Hint": "Attached to every new generation; users can remove them in the dialog. Leave empty for none."
+        "Hint": "Added to every new dialog, where it can be removed."
       }
     },
+    "Applying": "Applying image in the background…",
     "Applied": "New art applied to {name}.",
     "Created": "Created {name}.",
     "Reverted": "Previous art restored for {name}.",
     "Error": {
       "EmptyPrompt": "Enter a prompt first.",
-      "NoTargets": "Tick at least one target to apply the image to.",
+      "NoTargets": "Tick at least one box under Apply to.",
       "Upload": "The image could not be uploaded.",
       "MissingKey": "No {provider} API key in this browser. Add one in the module settings.",
       "Network": "Could not reach {provider}. Check your connection and API key.",
@@ -87,7 +86,7 @@
       "RefLoad": "That image could not be loaded.",
       "NoArt": "This actor has no art of its own yet.",
       "Failed": "Token art failed: {message}",
-      "NoGM": "No GM is connected. Player requests need a GM online.",
+      "NoGM": "A GM must be online to do this.",
       "Timeout": "The GM's client did not answer in time.",
       "NotOwner": "You do not own this actor.",
       "BadRequest": "The GM's client rejected the request as invalid.",

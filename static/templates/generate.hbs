@@ -145,10 +145,10 @@
   </div>
 
   {{#if images.length}}
-  <p class="hint">{{#if isApplying}}<i class="fa-solid fa-spinner fa-spin"></i> {{localize "NPCTOKEN.Dialog.Applying"}}{{else if isTokenOnly}}{{localize "NPCTOKEN.Dialog.TokenOnlyHint"}}{{else if isCreate}}{{localize "NPCTOKEN.Dialog.CreateHint"}}{{else}}{{localize "NPCTOKEN.Dialog.PickHint"}}{{/if}}</p>
-  <div class="art-grid{{#if isApplying}} is-applying{{/if}}">
+  <p class="hint">{{#if isTokenOnly}}{{localize "NPCTOKEN.Dialog.TokenOnlyHint"}}{{else if isCreate}}{{localize "NPCTOKEN.Dialog.CreateHint"}}{{else}}{{localize "NPCTOKEN.Dialog.PickHint"}}{{/if}}</p>
+  <div class="art-grid">
     {{#each images}}
-    <button type="button" data-action="pick" data-index="{{@index}}" {{#if isPicked}}class="is-picked"{{/if}} {{disabled ../isBusy}}>
+    <button type="button" data-action="pick" data-index="{{@index}}" {{disabled ../isBusy}}>
       <img src="{{url}}" alt="{{label}}">
     </button>
     {{/each}}

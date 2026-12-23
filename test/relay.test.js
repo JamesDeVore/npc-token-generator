@@ -5,6 +5,7 @@ import { providers } from '../src/providers/index.js';
 import {
   canEditArt, generateImages, generateRoute, onSocketMessage, parseUploadRequest, uploadImage, uploadRoute,
 } from '../src/relay.js';
+import { stubWebp } from './stub-webp.js';
 
 const KEY = 'sk-super-secret-key';
 const png = new Blob(['img'], { type: 'image/png' });
@@ -194,9 +195,11 @@ test('a player relays through the active GM and accepts only that GM\'s reply', 
   assert.equal((await images)[0].type, 'image/png');
   assert.deepEqual(calls.generated, []);
 
+  stubWebp();
   const path = uploadImage(actor, png);
   while (calls.sent.length < 2) await new Promise(setImmediate);
   assert.equal(calls.sent[1].action, 'upload');
+  assert.equal(calls.sent[1].payload.image.type, 'image/webp');
   await onSocketMessage({ ...reply, id: calls.sent[1].id, error: 'NPCTOKEN.Error.NotOwner' }, 'gm');
   await assert.rejects(path, /NotOwner/);
   assert.deepEqual(calls.uploads, []);

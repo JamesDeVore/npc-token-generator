@@ -3,6 +3,7 @@ import { base64ToBlob, blobToBase64 } from './base64.js';
 import { MODULE_ID } from './constants.js';
 import { getActiveProvider, providers } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
+import { toWebp } from './webp.js';
 
 export const SOCKET_NAME = `module.${MODULE_ID}`;
 const IMAGE_SIZE = 1024;
@@ -143,12 +144,14 @@ export async function generateImages({ actorId, tokenOnly, n, prompt, refs, tran
 
 /** Stores the image and returns its path, asking the active GM if this user may not upload. */
 export async function uploadImage(actor, blob) {
-  if (uploadRoute(game.user) === 'local') return storeImage(actor, blob);
-  return askGM('upload', { actorId: actor.id, image: await encodeImage(blob) });
+  const webp = await toWebp(blob);
+  if (uploadRoute(game.user) === 'local') return storeImage(actor, webp);
+  return askGM('upload', { actorId: actor.id, image: await encodeImage(webp) });
 }
 
 /** Stores art for a token with no actor and returns its path, asking the active GM if this user may not upload. */
 export async function uploadTokenImage(name, blob) {
-  if (uploadRoute(game.user) === 'local') return storeImage({ name, id: 'token' }, blob);
-  return askGM('upload', { tokenOnly: true, image: await encodeImage(blob) });
+  const webp = await toWebp(blob);
+  if (uploadRoute(game.user) === 'local') return storeImage({ name, id: 'token' }, webp);
+  return askGM('upload', { tokenOnly: true, image: await encodeImage(webp) });
 }

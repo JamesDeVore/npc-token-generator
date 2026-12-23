@@ -31,7 +31,7 @@ All open the same dialog:
 - No per-user spending cap.
 
 ## Storage
-- Chosen image uploaded via `FilePicker.upload` to `worlds/<world>/token-art/` (folder configurable).
+- Chosen image converted to WebP, then uploaded via `FilePicker.upload` to `worlds/<world>/token-art/` (folder configurable).
 - Previous art paths stored in `flags.npc-token-generator.previous` for Revert.
 
 ## Testing

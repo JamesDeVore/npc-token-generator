@@ -7,7 +7,6 @@ export function registerProviderSetting() {
   const choices = Object.keys(providers).map((id) => [id, `NPCTOKEN.Settings.Provider.Choices.${id}`]);
   game.settings.register(MODULE_ID, PROVIDER_SETTING, {
     name: 'NPCTOKEN.Settings.Provider.Name',
-    hint: 'NPCTOKEN.Settings.Provider.Hint',
     scope: 'world',
     config: true,
     type: String,

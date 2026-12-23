@@ -106,10 +106,6 @@
   border: none;
 }
 
-.npc-token-generator .art-grid.is-applying button:not(.is-picked) {
-  opacity: 0.3;
-}
-
 .npc-token-generator .ref-row {
   display: flex;
   gap: 0.5rem;

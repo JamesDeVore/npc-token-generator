@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  applyArt, artFilename, artSnapshot, artUpdate, revertArt, revertPayloads, sceneTokens, tokenArtFolder, tokenUpdates,
+  applyArt, artFilename, artSnapshot, artUpdate, hasTargets, revertArt, revertPayloads, sceneTokens, tokenArtFolder, tokenUpdates,
 } from '../src/art.js';
 
 const PREVIOUS = 'flags.npc-token-generator.==previous';
@@ -93,7 +93,7 @@ test('revert restores the stored art, clears the flag and skips what is gone', (
 
 test('uploads one image and applies it, even if the folder exists', async () => {
   const { actor, calls } = stubFoundry({ mkdirError: 'EEXIST: file already exists' });
-  assert.equal(await applyArt(actor, blob, BOTH), true);
+  await applyArt(actor, blob, BOTH);
 
   assert.equal(calls.uploads.length, 1);
   assert.equal(calls.uploads[0].path, 'worlds/w/token-art');
@@ -114,10 +114,11 @@ test('applies to placed tokens alone', async () => {
   assert.deepEqual(calls.tokenUpdates, [{ type: 'Token', updates: [{ _id: 't1', 'texture.src': NEW }] }]);
 });
 
-test('uploads nothing when there are no targets', async () => {
-  const { actor, calls } = stubFoundry();
-  assert.equal(await applyArt(actor, blob, { tokens: [] }), false);
-  assert.deepEqual(calls, { uploads: [], updates: [], tokenUpdates: [] });
+test('any one ticked target is enough', () => {
+  assert.equal(hasTargets({ tokens: [] }), false);
+  assert.equal(hasTargets({ portrait: true, tokens: [] }), true);
+  assert.equal(hasTargets({ prototype: true, tokens: [] }), true);
+  assert.equal(hasTargets({ tokens: [{}] }), true);
 });
 
 test('reverts tokens and actor from the flag, and does nothing without one', async () => {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { combinePrompt } from '../src/presets.js';
 import { providers } from '../src/providers/index.js';
+import { stubWebp } from './stub-webp.js';
 
 /** Just enough of ApplicationV2 to drive the dialog's handlers. */
 class Application {
@@ -129,6 +130,7 @@ test('create mode makes an actor with the art, cleans up failures and only place
   const placed = [];
   const permissions = new Set(['TOKEN_CREATE']);
   let uploadedPath = 'worlds/w/token-art/snik.png';
+  stubWebp();
   globalThis.game = {
     user: { isGM: true, can: (name) => permissions.has(name) },
     world: { id: 'w' },
@@ -177,7 +179,10 @@ test('create mode makes an actor with the art, cleans up failures and only place
   const { openGenerateDialog } = await import('../src/dialog.js');
   const createFrom = async ({ place }) => {
     const dialog = await openGenerateDialog(null);
-    dialog.close = async () => { dialog.isClosed = true; };
+    dialog.close = async () => {
+      dialog.isClosed = true;
+      dialog._onClose();
+    };
     dialog.element = {
       elements: {
         prompt: { value: 'goblin' }, preset: { value: '' }, count: { value: '2' },
@@ -188,13 +193,14 @@ test('create mode makes an actor with the art, cleans up failures and only place
     const busyStates = [];
     const { render } = dialog;
     dialog.render = async () => {
-      const { isBusy, isGenerating, isApplying } = await dialog._prepareContext();
-      if (isBusy) busyStates.push({ isGenerating, isApplying });
+      const { isBusy, isGenerating } = await dialog._prepareContext();
+      if (isBusy) busyStates.push(isGenerating);
+      dialog.isClosed = false;
       return render.call(dialog);
     };
     await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
     await actions.pick.call(dialog, null, { dataset: { index: '0' } });
-    assert.deepEqual(busyStates, [{ isGenerating: true, isApplying: false }, { isGenerating: false, isApplying: true }]);
+    assert.deepEqual(busyStates, [true]);
     return dialog;
   };
 
@@ -207,16 +213,20 @@ test('create mode makes an actor with the art, cleans up failures and only place
   assert.deepEqual(created[0].changes, { img: uploadedPath, 'prototypeToken.texture.src': uploadedPath });
   assert.deepEqual(placed, [{ name: 'Snik', x: 400, y: 350 }]);
   assert.equal(dialog.isClosed, true);
+  assert.equal(context.images.length, 0);
 
   permissions.clear();
   notices.length = 0;
   assert.equal((await createFrom({ place: true })).isClosed, true);
   assert.equal(placed.length, 1);
-  assert.deepEqual(notices, ['NPCTOKEN.Error.CannotPlace', 'NPCTOKEN.Created']);
+  assert.deepEqual(notices, ['NPCTOKEN.Applying', 'NPCTOKEN.Error.CannotPlace', 'NPCTOKEN.Created']);
 
   uploadedPath = undefined;
-  assert.equal((await createFrom({ place: false })).isClosed, undefined);
+  const reopened = await createFrom({ place: false });
+  assert.equal(reopened.isClosed, false);
   assert.equal(created[2].isDeleted, true);
+  const { images, isBusy } = await reopened._prepareContext();
+  assert.deepEqual([images.length, isBusy], [1, false]);
 });
 
 test('actor type defaults to npc, else the first type', async () => {
