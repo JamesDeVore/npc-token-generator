@@ -14,7 +14,7 @@ Then enable the module in your world.
 
 ## Setup
 
-In the module settings, the GM picks an image provider (OpenAI or Google Gemini), enters that provider's API key and can edit the style presets.
+In the module settings, the GM picks an image provider (OpenAI or Google Gemini), enters that provider's API key and can edit the style presets. For OpenAI, the GM also picks the image quality: higher quality costs more per image.
 
 API keys are saved in the GM's browser only, so enter them again on each computer or browser you GM from. The provider bills your key for what you and your players generate. There is no spending cap.
 

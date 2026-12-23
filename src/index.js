@@ -1,11 +1,12 @@
 import { MODULE_ID } from './constants.js';
 import { openGenerateDialog } from './dialog.js';
 import { onSocketMessage, SOCKET_NAME } from './relay.js';
-import { registerDefaultRefSettings, registerKeySettings, registerPresetSetting, registerProviderSetting } from './settings.js';
+import { registerDefaultRefSettings, registerKeySettings, registerPresetSetting, registerProviderSetting, registerQualitySetting } from './settings.js';
 
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | init`);
   registerProviderSetting();
+  registerQualitySetting();
   registerPresetSetting();
 });
 

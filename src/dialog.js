@@ -51,7 +51,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #images = [];
   #count = 2;
   #refs = [];
-  #isBusy = false;
+  // The running job: 'generate', 'apply' or 'revert'. Null when idle.
+  #task = null;
+  #picked;
   #isRefsOpen = false;
 
   constructor(actor, { fromToken = false } = {}) {
@@ -67,8 +69,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async _prepareContext() {
-    const images = this.#images.map(({ url }, index) => ({
-      url,
+    const images = this.#images.map((image, index) => ({
+      url: image.url,
+      isPicked: image === this.#picked,
       label: game.i18n.format('NPCTOKEN.Dialog.Option', { number: index + 1 }),
     }));
     const refs = this.#refs.map(({ url }, index) => ({
@@ -99,7 +102,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       counts: Array.from({ length: MAX_IMAGES }, (_, index) => ({ value: index + 1, isSelected: index + 1 === this.#count })),
       presets: this.#presets().map(({ name }) => ({ name, isSelected: name === this.#preset })),
       images,
-      isBusy: this.#isBusy,
+      isBusy: Boolean(this.#task),
+      isGenerating: this.#task === 'generate',
+      isApplying: this.#task === 'apply',
+      isReverting: this.#task === 'revert',
       applyTo: this.#applyTo,
       hasTransparentSupport: getActiveProvider().capabilities.transparent,
       isTransparent: this.#isTransparent(),
@@ -217,10 +223,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   // Runs one job at a time, showing the busy state and reporting failures.
-  async #run(job) {
-    if (this.#isBusy) return;
+  async #run(task, job) {
+    if (this.#task) return;
     this.#saveInputs();
-    this.#isBusy = true;
+    this.#task = task;
     await this.render();
     try {
       await job();
@@ -228,7 +234,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       console.error(`${MODULE_ID} |`, error);
       ui.notifications.error(game.i18n.format('NPCTOKEN.Error.Failed', { message: error.message }));
     } finally {
-      this.#isBusy = false;
+      this.#task = null;
       await this.render();
     }
   }
@@ -238,7 +244,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     // The sheet details alone are enough to work from.
     const details = formData.object.details?.trim() ?? '';
     if (!prompt && !details) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyPrompt'));
-    await this.#run(async () => {
+    await this.#run('generate', async () => {
       // The provider setting may have changed since the references were attached.
       const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
       const transparent = Boolean(getActiveProvider().capabilities.transparent && this.#isTransparent());
@@ -276,8 +282,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #pick(event, target) {
     const image = this.#images[Number(target.dataset.index)];
+    this.#picked = image;
     if (!this.#actor) return this.#create(image);
-    await this.#run(async () => {
+    await this.#run('apply', async () => {
       const isApplied = await applyArt(this.#actor, image.blob, this.#targets(), uploadImage);
       if (!isApplied) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.NoTargets'));
       ui.notifications.info(game.i18n.format('NPCTOKEN.Applied', { name: this.#actor.name }));
@@ -289,7 +296,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const name = this.element.elements.actorName.value.trim();
     if (!name) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyName'));
     if (this.element.elements.tokenOnly?.checked) return this.#createTokenOnly(name, blob);
-    await this.#run(async () => {
+    await this.#run('apply', async () => {
       const actor = await createActorWithArt({ name, type: this.#type }, blob, uploadImage);
       // The actor is complete by now, so a failed placement must not leave the dialog open to make a second one.
       if (this.#isPlacing) {
@@ -304,7 +311,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async #createTokenOnly(name, blob) {
-    await this.#run(async () => {
+    await this.#run('apply', async () => {
       await placeTokenOnly(name, await uploadTokenImage(name, blob));
       ui.notifications.info(game.i18n.format('NPCTOKEN.Placed', { name }));
       await this.close();
@@ -312,7 +319,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #revert() {
-    await this.#run(async () => {
+    await this.#run('revert', async () => {
       await revertArt(this.#actor);
       ui.notifications.info(game.i18n.format('NPCTOKEN.Reverted', { name: this.#actor.name }));
     });

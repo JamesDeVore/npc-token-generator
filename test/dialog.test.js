@@ -185,8 +185,16 @@ test('create mode makes an actor with the art, cleans up failures and only place
       },
     };
     const { actions, form } = dialog.constructor.DEFAULT_OPTIONS;
+    const busyStates = [];
+    const { render } = dialog;
+    dialog.render = async () => {
+      const { isBusy, isGenerating, isApplying } = await dialog._prepareContext();
+      if (isBusy) busyStates.push({ isGenerating, isApplying });
+      return render.call(dialog);
+    };
     await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
     await actions.pick.call(dialog, null, { dataset: { index: '0' } });
+    assert.deepEqual(busyStates, [{ isGenerating: true, isApplying: false }, { isGenerating: false, isApplying: true }]);
     return dialog;
   };
 

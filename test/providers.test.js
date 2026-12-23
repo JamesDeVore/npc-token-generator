@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { DEFAULT_PROVIDER, getActiveProvider, providers } from '../src/providers/index.js';
 import * as gemini from '../src/providers/gemini.js';
-import { buildRequest, parseResponse } from '../src/providers/openai.js';
+import { buildRequest, DEFAULT_QUALITY, parseResponse, QUALITIES } from '../src/providers/openai.js';
 
 const request = { prompt: 'a <goblin> & "friend"', refs: [], n: 4, size: 512, transparent: false };
 
@@ -20,7 +20,7 @@ const geminiImage = (mimeType = 'image/png') => ({
 
 /** Stubs the key setting and fetch, so no provider ever reaches a real API. */
 function stubApi(t, { apiKey = 'sk-test', status = 200, body, fetchError } = {}) {
-  globalThis.game = { settings: { get: () => apiKey }, i18n: { localize: (key) => key, format: (key) => key } };
+  globalThis.game = { settings: { get: (_, key) => (key === 'openaiQuality' ? 'low' : apiKey) }, i18n: { localize: (key) => key, format: (key) => key } };
   return t.mock.method(globalThis, 'fetch', async (url) => {
     if (fetchError) throw fetchError;
     const images = url.includes('googleapis') ? geminiImage() : apiImages(4);
@@ -42,6 +42,12 @@ test('every provider meets the interface contract', async (t) => {
   }
 });
 
+test('every OpenAI quality has a setting label', async () => {
+  const en = JSON.parse(await readFile(new URL('../static/lang/en.json', import.meta.url)));
+  assert.deepEqual(Object.keys(en.NPCTOKEN.Settings.OpenAIQuality.Choices), QUALITIES);
+  assert.ok(QUALITIES.includes(DEFAULT_QUALITY));
+});
+
 test('active provider follows the setting and falls back on an unknown id', () => {
   for (const [stored, expected] of [['fake', 'fake'], ['openai', 'openai'], ['gemini', 'gemini'], ['gone', DEFAULT_PROVIDER]]) {
     globalThis.game = { settings: { get: () => stored } };
@@ -59,7 +65,7 @@ test('active provider switches to the provider whose key is set', () => {
 });
 
 test('openai request carries the model, count, size, background and key', () => {
-  const { method, headers, body } = buildRequest({ ...request, apiKey: 'sk-test', size: 1024 });
+  const { method, headers, body } = buildRequest({ ...request, apiKey: 'sk-test', size: 1024, quality: 'high' });
 
   assert.equal(method, 'POST');
   assert.deepEqual(headers, { 'Authorization': 'Bearer sk-test', 'Content-Type': 'application/json' });
@@ -68,6 +74,7 @@ test('openai request carries the model, count, size, background and key', () => 
     prompt: request.prompt,
     n: 4,
     size: '1024x1024',
+    quality: 'high',
     background: 'opaque',
     output_format: 'png',
   });
@@ -181,6 +188,7 @@ test('openai sends refs to the edits endpoint as multipart', async (t) => {
     prompt: request.prompt,
     n: '4',
     size: '512x512',
+    quality: 'low',
     background: 'opaque',
     output_format: 'png',
   });

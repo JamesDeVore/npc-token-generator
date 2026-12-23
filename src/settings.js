@@ -1,6 +1,7 @@
-import { DEFAULT_REF_SETTINGS, MODULE_ID, PRESET_SETTING, PROVIDER_SETTING } from './constants.js';
+import { DEFAULT_REF_SETTINGS, MODULE_ID, OPENAI_QUALITY_SETTING, PRESET_SETTING, PROVIDER_SETTING } from './constants.js';
 import { DEFAULT_PRESETS } from './presets.js';
 import { DEFAULT_PROVIDER, providers } from './providers/index.js';
+import { DEFAULT_QUALITY, QUALITIES } from './providers/openai.js';
 
 export function registerProviderSetting() {
   const choices = Object.keys(providers).map((id) => [id, `NPCTOKEN.Settings.Provider.Choices.${id}`]);
@@ -12,6 +13,19 @@ export function registerProviderSetting() {
     type: String,
     choices: Object.fromEntries(choices),
     default: DEFAULT_PROVIDER,
+  });
+}
+
+export function registerQualitySetting() {
+  const choices = QUALITIES.map((id) => [id, `NPCTOKEN.Settings.OpenAIQuality.Choices.${id}`]);
+  game.settings.register(MODULE_ID, OPENAI_QUALITY_SETTING, {
+    name: 'NPCTOKEN.Settings.OpenAIQuality.Name',
+    hint: 'NPCTOKEN.Settings.OpenAIQuality.Hint',
+    scope: 'world',
+    config: true,
+    type: String,
+    choices: Object.fromEntries(choices),
+    default: DEFAULT_QUALITY,
   });
 }
 

@@ -1,22 +1,26 @@
 import { base64ToBlob } from '../base64.js';
-import { MODULE_ID, OPENAI_KEY_SETTING } from '../constants.js';
+import { MODULE_ID, OPENAI_KEY_SETTING, OPENAI_QUALITY_SETTING } from '../constants.js';
 
 const URL_GENERATIONS = 'https://api.openai.com/v1/images/generations';
 const URL_EDITS = 'https://api.openai.com/v1/images/edits';
 const MODEL = 'gpt-image-2.6-flare';
+// No 'auto': OpenAI could then pick 'max', at almost five times the price of 'medium'.
+export const QUALITIES = ['low', 'medium', 'high', 'xhigh', 'max'];
+export const DEFAULT_QUALITY = 'medium';
 
 export const capabilities = { transparent: true, maxRefs: 16 };
 
 export const keySetting = { key: OPENAI_KEY_SETTING, label: 'NPCTOKEN.Settings.OpenAIKey' };
 
 /** Fetch options: JSON for the generations endpoint, or multipart for the edits endpoint when there are refs. */
-export function buildRequest({ apiKey, prompt, refs, n, size, transparent }) {
+export function buildRequest({ apiKey, prompt, refs, n, size, quality, transparent }) {
   const headers = { 'Authorization': `Bearer ${apiKey}` };
   const fields = {
     model: MODEL,
     prompt,
     n,
     size: `${size}x${size}`,
+    quality,
     background: transparent ? 'transparent' : 'opaque',
     output_format: 'png',
   };
@@ -44,7 +48,8 @@ export async function generate({ prompt, refs, n, size, transparent }) {
   if (!apiKey) throw new Error(game.i18n.format('NPCTOKEN.Error.MissingKey', { provider: 'OpenAI' }));
 
   const url = refs.length ? URL_EDITS : URL_GENERATIONS;
-  const request = buildRequest({ apiKey, prompt, refs, n, size, transparent });
+  const quality = game.settings.get(MODULE_ID, OPENAI_QUALITY_SETTING);
+  const request = buildRequest({ apiKey, prompt, refs, n, size, quality, transparent });
   let response;
   try {
     response = await fetch(url, request);

@@ -15,6 +15,7 @@
       "CurrentArt": "Use current art",
       "Reference": "Reference image {number}",
       "RemoveReference": "Remove reference image {number}",
+      "Applying": "Applying the image you picked…",
       "PickHint": "Pick an image to apply it to the ticked targets.",
       "ApplyTo": "Apply to",
       "Portrait": "Portrait",
@@ -41,6 +42,17 @@
           "openai": "OpenAI",
           "gemini": "Google Gemini",
           "fake": "Placeholder images (testing only)"
+        }
+      },
+      "OpenAIQuality": {
+        "Name": "OpenAI image quality",
+        "Hint": "Higher quality costs more per image. Maximum costs almost five times as much as Medium. Does not affect other providers.",
+        "Choices": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "xhigh": "Extra high",
+          "max": "Maximum"
         }
       },
       "StylePresets": {
