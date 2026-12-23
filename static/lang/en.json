@@ -25,7 +25,12 @@
       "Name": "Name",
       "ActorType": "Actor type",
       "Place": "Place on current scene",
-      "CreateHint": "Pick an image to create the actor with it."
+      "CreateHint": "Pick an image to create the actor with it.",
+      "TokenOnly": "Token only (no actor)",
+      "TokenOnlyHint": "Pick an image to place a token with it. It has no actor, so no sheet or stats.",
+      "Count": "Images to choose from",
+      "Details": "Character details",
+      "DetailsHint": "Taken from the actor's notes and items and sent with the prompt. Edit or clear it before generating."
     },
     "Settings": {
       "Provider": {
@@ -48,6 +53,10 @@
       "GeminiKey": {
         "Name": "Gemini API key",
         "Hint": "Saved in this browser only, never sent to players. Enter it again on each computer or browser you GM from."
+      },
+      "DefaultRef": {
+        "Name": "Default reference image {number}",
+        "Hint": "Attached to every new generation; users can remove them in the dialog. Leave empty for none."
       }
     },
     "Applied": "New art applied to {name}.",
@@ -75,7 +84,9 @@
       "PlaceFailed": "The token could not be placed: {message}",
       "EmptyName": "Enter a name first.",
       "NotCreated": "The actor could not be created.",
-      "Leftover": "The unfinished actor {name} could not be removed. Ask the GM to delete it."
-    }
+      "Leftover": "The unfinished actor {name} could not be removed. Ask the GM to delete it.",
+      "CannotCreateToken": "You are not allowed to create tokens."
+    },
+    "Placed": "Placed {name}."
   }
 }

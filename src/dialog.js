@@ -1,14 +1,19 @@
 import { applyArt, previousArt, revertArt, sceneTokens } from './art.js';
 import { MODULE_ID, PRESET_SETTING } from './constants.js';
-import { actorTypeChoices, createActorWithArt, placeToken } from './create.js';
+import { actorDetails } from './context.js';
+import { actorTypeChoices, createActorWithArt, placeToken, placeTokenOnly } from './create.js';
 import { combinePrompt, parsePresets } from './presets.js';
 import { getActiveProvider } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
-import { generateImages, uploadImage } from './relay.js';
+import { generateImages, MAX_IMAGES, uploadImage, uploadTokenImage } from './relay.js';
+import { defaultRefPaths } from './settings.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** Token art wants a transparent background; a portrait on its own does not. */
+/** NPC when the system has that type, else the first type in the list. */
+export const defaultActorType = (types) => types.find(({ type }) => type === 'npc')?.type ?? types[0]?.type;
+
 export const defaultTransparent = ({ prototype, placed }) => Boolean(prototype || placed);
 
 class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -34,13 +39,17 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   #name = '';
   #type = '';
   #isPlacing = false;
+  #isTokenOnly = false;
   #prompt = '';
+  // Editable, so users see and can trim what is sent to the provider.
+  #details = '';
   // Empty means no style preset.
   #preset = '';
   #applyTo;
   // Undefined until the user ticks or unticks it; until then it follows the targets.
   #transparent;
   #images = [];
+  #count = 2;
   #refs = [];
   #isBusy = false;
 
@@ -48,6 +57,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     super({ id: `${MODULE_ID}-${actor?.id ?? 'create'}` });
     this.#actor = actor;
     this.#applyTo = { portrait: true, prototype: true, placed: fromToken };
+    if (actor) this.#details = actorDetails(actor);
   }
 
   get title() {
@@ -73,12 +83,16 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       id: this.id,
       isCreate,
       name: this.#name,
-      types: types.map((choice) => ({ ...choice, isSelected: choice.type === this.#type })),
+      types: types.map((choice) => ({ ...choice, isSelected: choice.type === (this.#type || defaultActorType(types)) })),
       hasScene: Boolean(canvas.scene),
       isPlacing: this.#isPlacing,
+      canPlaceTokenOnly: Boolean(canvas.scene) && game.user.can('TOKEN_CREATE'),
+      isTokenOnly: this.#isTokenOnly,
       refs,
       hasRefSupport: this.#refLimit() > 0,
       prompt: this.#prompt,
+      details: this.#details,
+      counts: Array.from({ length: MAX_IMAGES }, (_, index) => ({ value: index + 1, isSelected: index + 1 === this.#count })),
       presets: this.#presets().map(({ name }) => ({ name, isSelected: name === this.#preset })),
       images,
       isBusy: this.#isBusy,
@@ -90,10 +104,20 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    for (const path of defaultRefPaths()) await this.#addRefFromPath(path);
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
     this.element.querySelector('input[type="file"]')
       ?.addEventListener('change', ({ target }) => this.#addRefs([...target.files]));
+    // Token-only hides the actor fields, so render again.
+    this.element.elements.tokenOnly?.addEventListener('change', () => {
+      this.#saveInputs();
+      this.render();
+    });
     const { transparent, prototype, placed } = this.element.elements;
     if (!transparent) return;
     transparent.addEventListener('change', () => { this.#transparent = transparent.checked; });
@@ -144,15 +168,19 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   // Rendering replaces the form, so keep what the user typed and ticked.
   #saveInputs() {
-    const { prompt, preset, portrait, prototype, placed } = this.element.elements;
+    const { prompt, preset, count, portrait, prototype, placed } = this.element.elements;
     this.#prompt = prompt.value;
+    this.#count = Number(count.value);
+    if (this.element.elements.details) this.#details = this.element.elements.details.value;
     this.#preset = preset.value;
     // Create mode has a name, type and placement instead of targets.
     if (!this.#actor) {
-      const { actorName, actorType, place } = this.element.elements;
+      const { actorName, actorType, place, tokenOnly } = this.element.elements;
       this.#name = actorName.value;
-      this.#type = actorType.value;
-      this.#isPlacing = Boolean(place?.checked);
+      this.#isTokenOnly = Boolean(tokenOnly?.checked);
+      // Hidden while token-only is ticked, so keep the last choice.
+      if (actorType) this.#type = actorType.value;
+      if (place) this.#isPlacing = place.checked;
       return;
     }
     this.#applyTo = { portrait: portrait.checked, prototype: prototype.checked, placed: Boolean(placed?.checked) };
@@ -195,13 +223,16 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #generate(event, form, formData) {
     const prompt = formData.object.prompt.trim();
-    if (!prompt) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyPrompt'));
+    // The sheet details alone are enough to work from.
+    const details = formData.object.details?.trim() ?? '';
+    if (!prompt && !details) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyPrompt'));
     await this.#run(async () => {
       // The provider setting may have changed since the references were attached.
       const refs = this.#refs.slice(0, this.#refLimit()).map(({ blob }) => blob);
       const transparent = Boolean(getActiveProvider().capabilities.transparent && this.#isTransparent());
       const style = this.#presets().find(({ name }) => name === this.#preset)?.prompt;
-      const request = { actorId: this.#actor?.id, prompt: combinePrompt(prompt, style), refs, transparent };
+      const tokenOnly = !this.#actor && this.#isTokenOnly;
+      const request = { actorId: this.#actor?.id, tokenOnly, n: this.#count, prompt: combinePrompt(prompt, style, details, refs.length > 0), refs, transparent };
       const blobs = await generateImages(request);
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
@@ -242,6 +273,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   async #create({ blob }) {
     const name = this.element.elements.actorName.value.trim();
     if (!name) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyName'));
+    if (this.element.elements.tokenOnly?.checked) return this.#createTokenOnly(name, blob);
     await this.#run(async () => {
       const actor = await createActorWithArt({ name, type: this.#type }, blob, uploadImage);
       // The actor is complete by now, so a failed placement must not leave the dialog open to make a second one.
@@ -252,6 +284,14 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         });
       }
       ui.notifications.info(game.i18n.format('NPCTOKEN.Created', { name }));
+      await this.close();
+    });
+  }
+
+  async #createTokenOnly(name, blob) {
+    await this.#run(async () => {
+      await placeTokenOnly(name, await uploadTokenImage(name, blob));
+      ui.notifications.info(game.i18n.format('NPCTOKEN.Placed', { name }));
       await this.close();
     });
   }

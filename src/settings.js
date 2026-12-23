@@ -1,4 +1,4 @@
-import { MODULE_ID, PRESET_SETTING, PROVIDER_SETTING } from './constants.js';
+import { DEFAULT_REF_SETTINGS, MODULE_ID, PRESET_SETTING, PROVIDER_SETTING } from './constants.js';
 import { DEFAULT_PRESETS } from './presets.js';
 import { DEFAULT_PROVIDER, providers } from './providers/index.js';
 
@@ -56,3 +56,18 @@ export function registerKeySettings() {
     });
   }
 }
+
+/** Image paths the GM picks once; every dialog opens with them attached. Needs i18n for the numbered names. */
+export function registerDefaultRefSettings() {
+  DEFAULT_REF_SETTINGS.forEach((key, index) => game.settings.register(MODULE_ID, key, {
+    name: game.i18n.format('NPCTOKEN.Settings.DefaultRef.Name', { number: index + 1 }),
+    hint: index === 0 ? 'NPCTOKEN.Settings.DefaultRef.Hint' : '',
+    scope: 'world',
+    config: true,
+    type: String,
+    filePicker: 'image',
+    default: '',
+  }));
+}
+
+export const defaultRefPaths = () => DEFAULT_REF_SETTINGS.map((key) => game.settings.get(MODULE_ID, key)).filter(Boolean);

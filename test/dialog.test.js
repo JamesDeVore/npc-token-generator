@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { combinePrompt } from '../src/presets.js';
 import { providers } from '../src/providers/index.js';
 
 /** Just enough of ApplicationV2 to drive the dialog's handlers. */
 class Application {
   element = {
-    elements: { prompt: { value: 'goblin' }, preset: { value: '' }, portrait: { checked: true }, prototype: { checked: true } },
+    elements: { prompt: { value: 'goblin' }, preset: { value: '' }, count: { value: '2' }, portrait: { checked: true }, prototype: { checked: true } },
   };
 
   async render() {
@@ -40,7 +41,7 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
   const revoke = t.mock.method(URL, 'revokeObjectURL');
 
   const { openGenerateDialog } = await import('../src/dialog.js');
-  const actor = { id: 'abc', img: CONST.DEFAULT_TOKEN };
+  const actor = { id: 'abc', name: 'Grik', type: 'npc', system: {}, items: [], img: CONST.DEFAULT_TOKEN };
   const dialog = await openGenerateDialog(actor);
   const { actions, form } = dialog.constructor.DEFAULT_OPTIONS;
 
@@ -55,11 +56,11 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
   await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
   assert.equal(calls[0].refs.length, 1);
   assert.ok(calls[0].refs[0] instanceof Blob);
-  assert.equal(calls[0].prompt, 'goblin');
+  assert.equal(calls[0].prompt, combinePrompt('goblin', '', '', true));
 
   dialog.element.elements.preset.value = 'Ink';
   await form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
-  assert.equal(calls[1].prompt, 'goblin. Style: ink wash');
+  assert.equal(calls[1].prompt, combinePrompt('goblin', 'ink wash', '', true));
 
   dialog._onClose();
   assert.equal(revoke.mock.callCount(), 1);
@@ -81,7 +82,7 @@ test('the transparency flag follows the token targets until set by hand', async 
   assert.equal(defaultTransparent({ prototype: false, placed: true }), true);
   assert.equal(defaultTransparent({ prototype: false, placed: false }), false);
 
-  const dialog = await openGenerateDialog({ id: 'def' });
+  const dialog = await openGenerateDialog({ id: 'def', name: 'Grik', type: 'npc', system: {}, items: [] });
   const { form } = dialog.constructor.DEFAULT_OPTIONS;
   const generate = () => form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
   const checkbox = (checked) => {
@@ -96,7 +97,7 @@ test('the transparency flag follows the token targets until set by hand', async 
     };
   };
   const elements = {
-    prompt: { value: 'goblin' },
+    prompt: { value: 'goblin' }, count: { value: '2' },
     preset: { value: '' },
     portrait: checkbox(true),
     prototype: checkbox(true),
@@ -170,7 +171,7 @@ test('create mode makes an actor with the art, cleans up failures and only place
     dialog.close = async () => { dialog.isClosed = true; };
     dialog.element = {
       elements: {
-        prompt: { value: 'goblin' }, preset: { value: '' },
+        prompt: { value: 'goblin' }, preset: { value: '' }, count: { value: '2' },
         actorName: { value: ' Snik ' }, actorType: { value: 'npc' }, place: { checked: place },
       },
     };
@@ -198,4 +199,11 @@ test('create mode makes an actor with the art, cleans up failures and only place
   uploadedPath = undefined;
   assert.equal((await createFrom({ place: false })).isClosed, undefined);
   assert.equal(created[2].isDeleted, true);
+});
+
+test('actor type defaults to npc, else the first type', async () => {
+  const { defaultActorType } = await import('../src/dialog.js');
+  assert.equal(defaultActorType([{ type: 'character' }, { type: 'npc' }]), 'npc');
+  assert.equal(defaultActorType([{ type: 'hero' }, { type: 'villain' }]), 'hero');
+  assert.equal(defaultActorType([]), undefined);
 });

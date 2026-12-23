@@ -29,14 +29,23 @@ export async function createActorWithArt({ name, type }, blob, upload) {
   return actor;
 }
 
+function viewCentreCorner(size) {
+  // The stage pivot is the scene point at the centre of the view.
+  const corner = centredTokenPosition(canvas.stage.pivot, size, canvas.grid);
+  return canvas.grid.getSnappedPoint(corner, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_VERTEX });
+}
+
 /** Puts the actor's token in the middle of the current view, if this user may create tokens. */
 export async function placeToken(actor) {
   if (!game.user.can('TOKEN_CREATE')) {
     return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.CannotPlace'));
   }
   const token = await actor.getTokenDocument();
-  // The stage pivot is the scene point at the centre of the view.
-  const corner = centredTokenPosition(canvas.stage.pivot, token, canvas.grid);
-  const { x, y } = canvas.grid.getSnappedPoint(corner, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_VERTEX });
-  await canvas.scene.createEmbeddedDocuments('Token', [{ ...token.toObject(), x, y }]);
+  await canvas.scene.createEmbeddedDocuments('Token', [{ ...token.toObject(), ...viewCentreCorner(token) }]);
+}
+
+/** Puts a token with no actor behind it in the middle of the current view. */
+export async function placeTokenOnly(name, path) {
+  const { x, y } = viewCentreCorner({ width: 1, height: 1 });
+  await canvas.scene.createEmbeddedDocuments('Token', [{ name, x, y, texture: { src: path } }]);
 }

@@ -10,7 +10,17 @@ test('presets are parsed one per line, split on the first colon, skipping malfor
 });
 
 test('the style text is appended only when there is one', () => {
-  assert.equal(combinePrompt(' goblin ', ' ink wash '), 'goblin. Style: ink wash');
-  assert.equal(combinePrompt(' goblin '), 'goblin');
-  assert.equal(combinePrompt('goblin', '  '), 'goblin');
+  assert.match(combinePrompt(' goblin ', ' ink wash '), /token.* Subject: goblin\. Style: ink wash$/);
+  assert.match(combinePrompt(' goblin '), /token.* Subject: goblin$/);
+  assert.match(combinePrompt('goblin', '  '), /Subject: goblin$/);
+});
+
+test('reference-image guidance is added only when refs are attached', () => {
+  assert.match(combinePrompt('goblin', 'ink', '', true), /Style: ink\. Use the attached reference image/);
+  assert.doesNotMatch(combinePrompt('goblin', 'ink'), /reference/);
+});
+
+test('character details go last, only when there are some', () => {
+  assert.match(combinePrompt('goblin', 'ink', ' Name: Grik '), /Subject: goblin\. Style: ink\n\nCharacter details:\nName: Grik$/);
+  assert.match(combinePrompt('goblin', '', '  '), /Subject: goblin$/);
 });

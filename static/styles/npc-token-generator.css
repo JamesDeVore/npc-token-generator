@@ -43,3 +43,9 @@
   margin: 0;
   resize: vertical;
 }
+
+/* Icon-only, so it shares the row with Create Actor and Create Folder. */
+.npc-token-generator-create {
+  flex: 0 0 auto;
+  width: auto;
+}

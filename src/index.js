@@ -1,13 +1,15 @@
 import { MODULE_ID } from './constants.js';
 import { openGenerateDialog } from './dialog.js';
 import { onSocketMessage, SOCKET_NAME } from './relay.js';
-import { registerKeySettings, registerPresetSetting, registerProviderSetting } from './settings.js';
+import { registerDefaultRefSettings, registerKeySettings, registerPresetSetting, registerProviderSetting } from './settings.js';
 
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | init`);
   registerProviderSetting();
   registerPresetSetting();
 });
+
+Hooks.once('i18nInit', registerDefaultRefSettings);
 
 Hooks.once('ready', () => {
   registerKeySettings();
@@ -29,9 +31,10 @@ Hooks.on('renderActorDirectory', (directory, element) => {
 
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = className;
-  button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> ';
-  button.append(game.i18n.localize('NPCTOKEN.CreateToken'));
+  button.className = `${className} icon`;
+  button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+  button.dataset.tooltip = 'NPCTOKEN.CreateToken';
+  button.ariaLabel = game.i18n.localize('NPCTOKEN.CreateToken');
   button.addEventListener('click', () => openGenerateDialog(null));
   element.querySelector('.header-actions')?.append(button);
 });

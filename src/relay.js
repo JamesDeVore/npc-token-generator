@@ -5,11 +5,14 @@ import { getActiveProvider, providers } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
 
 export const SOCKET_NAME = `module.${MODULE_ID}`;
-const IMAGE_OPTIONS = { n: 4, size: 1024 };
+const IMAGE_SIZE = 1024;
+export const MAX_IMAGES = 4;
 const MAX_PROMPT_LENGTH = 4000;
 const TIMEOUTS = { generate: 5 * 60_000, upload: 60_000 };
 
 const pending = new Map();
+// Names the file when there is no actor to name it after.
+const TOKEN_ONLY_OWNER = { name: 'token', id: 'token' };
 
 export const generateRoute = (user) => (user.isGM ? 'local' : 'relay');
 
@@ -34,16 +37,17 @@ function decodeImage(image) {
   }
 }
 
-/** Turns a player's generate payload into provider arguments, or throws. Count and size are never theirs to choose. */
-export function parseGenerateRequest({ prompt, refs, transparent }, capabilities) {
-  const isValid = typeof prompt === 'string' && prompt.trim() && prompt.length <= MAX_PROMPT_LENGTH
+/** Turns a player's generate payload into provider arguments, or throws. The count is capped and the size is never theirs to choose. */
+export function parseGenerateRequest({ prompt, n, refs, transparent }, capabilities) {
+  const isValid = Number.isInteger(n) && n >= 1 && n <= MAX_IMAGES
+    && typeof prompt === 'string' && prompt.trim() && prompt.length <= MAX_PROMPT_LENGTH
     && typeof transparent === 'boolean'
     && Array.isArray(refs) && refs.length <= refLimit(capabilities.maxRefs);
   if (!isValid) throw relayError('NPCTOKEN.Error.BadRequest');
 
   const blobs = refs.map(decodeImage);
   if (sortRefs(blobs, 0, blobs.length).rejected) throw relayError('NPCTOKEN.Error.BadRequest');
-  return { ...IMAGE_OPTIONS, prompt, refs: blobs, transparent: transparent && Boolean(capabilities.transparent) };
+  return { n, size: IMAGE_SIZE, prompt, refs: blobs, transparent: transparent && Boolean(capabilities.transparent) };
 }
 
 /** Turns a player's upload payload into a Blob safe to store, or throws. */
@@ -62,7 +66,7 @@ const handlers = {
     return Promise.all(blobs.map(encodeImage));
   },
   async upload(actor, payload) {
-    return storeImage(actor, parseUploadRequest(payload, getActiveProvider()));
+    return storeImage(actor ?? TOKEN_ONLY_OWNER, parseUploadRequest(payload, getActiveProvider()));
   },
 };
 
@@ -70,11 +74,15 @@ const handlers = {
 export async function handleRequest({ action, payload }, user) {
   try {
     if (!Object.hasOwn(handlers, action)) throw relayError('NPCTOKEN.Error.BadRequest');
+    const hasNoActor = Boolean(payload) && payload.actorId === undefined;
+    // A token without an actor has nothing to own, so it takes the permission to create tokens.
+    const isTokenOnly = hasNoActor && payload.tokenOnly === true;
+    if (isTokenOnly && !user.can('TOKEN_CREATE')) throw relayError('NPCTOKEN.Error.CannotCreateToken');
     // Art for an actor that does not exist yet has nothing to own, so it takes the permission to create one.
-    const isNewActor = action === 'generate' && Boolean(payload) && payload.actorId === undefined;
+    const isNewActor = !isTokenOnly && hasNoActor && action === 'generate';
     if (isNewActor && !user.can('ACTOR_CREATE')) throw relayError('NPCTOKEN.Error.CannotCreate');
     const actor = game.actors.get(payload?.actorId);
-    if (!isNewActor && !canEditArt(actor, user)) throw relayError('NPCTOKEN.Error.NotOwner');
+    if (!isTokenOnly && !isNewActor && !canEditArt(actor, user)) throw relayError('NPCTOKEN.Error.NotOwner');
     return { result: await handlers[action](actor, payload) };
   } catch (error) {
     console.error(`${MODULE_ID} |`, error);
@@ -123,12 +131,13 @@ function askGM(action, payload) {
   });
 }
 
-/** Four images for the actor (no actorId when it is yet to be created): straight from the provider for a GM, through the active GM for a player. */
-export async function generateImages({ actorId, prompt, refs, transparent }) {
+/** `n` images for the actor (no actorId when it is yet to be created): straight from the provider for a GM, through the active GM for a player. */
+export async function generateImages({ actorId, tokenOnly, n, prompt, refs, transparent }) {
   if (generateRoute(game.user) === 'local') {
-    return getActiveProvider().generate({ ...IMAGE_OPTIONS, prompt, refs, transparent });
+    return getActiveProvider().generate({ n, size: IMAGE_SIZE, prompt, refs, transparent });
   }
-  const images = await askGM('generate', { actorId, prompt, transparent, refs: await Promise.all(refs.map(encodeImage)) });
+  const ids = tokenOnly ? { tokenOnly } : { actorId };
+  const images = await askGM('generate', { ...ids, n, prompt, transparent, refs: await Promise.all(refs.map(encodeImage)) });
   return images.map(decodeImage);
 }
 
@@ -136,4 +145,10 @@ export async function generateImages({ actorId, prompt, refs, transparent }) {
 export async function uploadImage(actor, blob) {
   if (uploadRoute(game.user) === 'local') return storeImage(actor, blob);
   return askGM('upload', { actorId: actor.id, image: await encodeImage(blob) });
+}
+
+/** Stores art for a token with no actor and returns its path, asking the active GM if this user may not upload. */
+export async function uploadTokenImage(name, blob) {
+  if (uploadRoute(game.user) === 'local') return storeImage({ name, id: 'token' }, blob);
+  return askGM('upload', { tokenOnly: true, image: await encodeImage(blob) });
 }

@@ -54,5 +54,5 @@ Follows https://foundryvtt.com/article/module-development/.
 
 ## Out of scope (v1)
 - Cropping / ring editor (use Foundry's Dynamic Token Ring).
-- Auto-prompting from system stats.
+- System-specific prompt building. Character details are gathered generically (name, type, items by type, note-like text fields) into an editable field.
 - Multi-level art history.

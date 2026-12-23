@@ -9,7 +9,7 @@ import {
 const KEY = 'sk-super-secret-key';
 const png = new Blob(['img'], { type: 'image/png' });
 const image = { type: 'image/png', base64: btoa('img') };
-const payload = { actorId: 'a1', prompt: 'goblin', refs: [image], transparent: true };
+const payload = { actorId: 'a1', n: 4, prompt: 'goblin', refs: [image], transparent: true };
 
 const users = {
   gm: { id: 'gm', isGM: true, can: () => true },
@@ -71,13 +71,13 @@ test('converts blobs to base64 and back', async () => {
   assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes);
 });
 
-test('the GM generates for an owner and answers only them, choosing count and size', async (t) => {
+test('the GM generates for an owner and answers only them, choosing the size', async (t) => {
   const calls = stubClient(t, 'gm');
-  await onSocketMessage(request('generate', { ...payload, n: 500, size: 4096 }), 'owner');
+  await onSocketMessage(request('generate', { ...payload, n: 3, size: 4096 }), 'owner');
 
   assert.deepEqual(calls.sent, [{ type: 'response', id: 'r1', to: 'owner', result: [image] }]);
   const [{ n, size, refs, prompt, transparent }] = calls.generated;
-  assert.deepEqual({ n, size, prompt, transparent }, { n: 4, size: 1024, prompt: 'goblin', transparent: true });
+  assert.deepEqual({ n, size, prompt, transparent }, { n: 3, size: 1024, prompt: 'goblin', transparent: true });
   assert.ok(refs[0] instanceof Blob);
 });
 
@@ -94,7 +94,7 @@ test('art with no actor yet needs ACTOR_CREATE, judged on the sender Foundry rep
   const calls = stubClient(t, 'gm');
   const creator = { id: 'creator', isGM: false, can: (name) => name === 'ACTOR_CREATE' };
   game.users.get = (id) => ({ ...users, creator })[id];
-  const unowned = { prompt: 'goblin', refs: [image], transparent: true };
+  const unowned = { n: 2, prompt: 'goblin', refs: [image], transparent: true };
 
   await onSocketMessage(request('generate', unowned), 'creator');
   assert.deepEqual(calls.sent[0].result, [image]);
@@ -105,6 +105,24 @@ test('art with no actor yet needs ACTOR_CREATE, judged on the sender Foundry rep
   assert.deepEqual(calls.sent.slice(1).map((reply) => reply.error),
     ['NPCTOKEN.Error.CannotCreate', 'NPCTOKEN.Error.NotOwner', 'NPCTOKEN.Error.NotOwner']);
   assert.deepEqual([calls.generated.length, calls.uploads], [1, []]);
+});
+
+test('token-only art needs TOKEN_CREATE, not ACTOR_CREATE or ownership', async (t) => {
+  const calls = stubClient(t, 'gm');
+  const placer = { id: 'placer', isGM: false, can: (name) => name === 'TOKEN_CREATE' };
+  game.users.get = (id) => ({ ...users, placer })[id];
+  const tokenOnly = { tokenOnly: true, n: 2, prompt: 'goblin', refs: [image], transparent: true };
+
+  await onSocketMessage(request('generate', tokenOnly), 'placer');
+  await onSocketMessage(request('upload', { tokenOnly: true, image }), 'placer');
+  assert.deepEqual(calls.sent[0].result, [image]);
+  assert.match(calls.sent[1].result, /^worlds\/w\/token-art\/token-\d+\.png$/);
+
+  await onSocketMessage(request('generate', tokenOnly), 'other');
+  await onSocketMessage(request('generate', { ...tokenOnly, tokenOnly: 'yes' }), 'placer');
+  assert.deepEqual(calls.sent.slice(2).map((reply) => reply.error),
+    ['NPCTOKEN.Error.CannotCreateToken', 'NPCTOKEN.Error.CannotCreate']);
+  assert.deepEqual([calls.generated.length, calls.uploads.length], [1, 1]);
 });
 
 test('ignores messages without exactly one server sender id, and players never handle requests', async (t) => {
@@ -123,6 +141,9 @@ test('rejects bad payloads without calling the provider or uploading', async (t)
   const svg = { type: 'image/svg+xml', base64: btoa('<svg/>') };
   const bad = [
     ['generate', { ...payload, prompt: '  ' }],
+    ['generate', { ...payload, n: 5 }],
+    ['generate', { ...payload, n: 0 }],
+    ['generate', { ...payload, n: 1.5 }],
     ['generate', { ...payload, prompt: 'x'.repeat(4001) }],
     ['generate', { ...payload, prompt: 5 }],
     ['generate', { ...payload, transparent: 'yes' }],
@@ -161,7 +182,7 @@ test('provider errors stay on the GM, so nothing sent ever contains the key', as
 
 test('a player relays through the active GM and accepts only that GM\'s reply', async (t) => {
   const calls = stubClient(t, 'owner');
-  const images = generateImages({ actorId: 'a1', prompt: 'goblin', refs: [png], transparent: true });
+  const images = generateImages({ actorId: 'a1', n: 4, prompt: 'goblin', refs: [png], transparent: true });
   while (!calls.sent.length) await new Promise(setImmediate);
   const [sent] = calls.sent;
   assert.deepEqual(sent, { type: 'request', id: sent.id, to: 'gm', action: 'generate', payload });

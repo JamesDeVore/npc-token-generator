@@ -4,6 +4,13 @@
     <label for="{{id}}-name">{{localize "NPCTOKEN.Dialog.Name"}}</label>
     <input type="text" id="{{id}}-name" name="actorName" value="{{name}}" required {{disabled isBusy}}>
   </div>
+  {{#if canPlaceTokenOnly}}
+  <div class="form-group">
+    <label for="{{id}}-token-only">{{localize "NPCTOKEN.Dialog.TokenOnly"}}</label>
+    <input type="checkbox" id="{{id}}-token-only" name="tokenOnly" {{checked isTokenOnly}} {{disabled isBusy}}>
+  </div>
+  {{/if}}
+  {{#unless isTokenOnly}}
   <div class="form-group">
     <label for="{{id}}-type">{{localize "NPCTOKEN.Dialog.ActorType"}}</label>
     <select id="{{id}}-type" name="actorType" {{disabled isBusy}}>
@@ -18,11 +25,19 @@
     <input type="checkbox" id="{{id}}-place" name="place" {{checked isPlacing}} {{disabled isBusy}}>
   </div>
   {{/if}}
+  {{/unless}}
   {{/if}}
   <div class="form-group stacked">
     <label for="{{id}}-prompt">{{localize "NPCTOKEN.Dialog.Prompt"}}</label>
-    <textarea id="{{id}}-prompt" name="prompt" rows="3" required>{{prompt}}</textarea>
+    <textarea id="{{id}}-prompt" name="prompt" rows="3" {{#if isCreate}}required{{/if}}>{{prompt}}</textarea>
   </div>
+  {{#unless isCreate}}
+  <div class="form-group stacked">
+    <label for="{{id}}-details">{{localize "NPCTOKEN.Dialog.Details"}}</label>
+    <textarea id="{{id}}-details" name="details" rows="5">{{details}}</textarea>
+    <p class="hint">{{localize "NPCTOKEN.Dialog.DetailsHint"}}</p>
+  </div>
+  {{/unless}}
   <div class="form-group">
     <label for="{{id}}-preset">{{localize "NPCTOKEN.Dialog.Style"}}</label>
     <select id="{{id}}-preset" name="preset" {{disabled isBusy}}>
@@ -86,6 +101,15 @@
   </fieldset>
   {{/unless}}
 
+  <div class="form-group">
+    <label for="{{id}}-count">{{localize "NPCTOKEN.Dialog.Count"}}</label>
+    <select id="{{id}}-count" name="count" {{disabled isBusy}}>
+      {{#each counts}}
+      <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{value}}</option>
+      {{/each}}
+    </select>
+  </div>
+
   {{#if hasTransparentSupport}}
   <div class="form-group">
     <label for="{{id}}-transparent">{{localize "NPCTOKEN.Dialog.Transparent"}}</label>
@@ -106,7 +130,7 @@
   {{/if}}
 
   {{#if images.length}}
-  <p class="hint">{{#if isCreate}}{{localize "NPCTOKEN.Dialog.CreateHint"}}{{else}}{{localize "NPCTOKEN.Dialog.PickHint"}}{{/if}}</p>
+  <p class="hint">{{#if isTokenOnly}}{{localize "NPCTOKEN.Dialog.TokenOnlyHint"}}{{else if isCreate}}{{localize "NPCTOKEN.Dialog.CreateHint"}}{{else}}{{localize "NPCTOKEN.Dialog.PickHint"}}{{/if}}</p>
   <div class="art-grid">
     {{#each images}}
     <button type="button" data-action="pick" data-index="{{@index}}" {{disabled ../isBusy}}>

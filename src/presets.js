@@ -14,8 +14,17 @@ export function parsePresets(text) {
   });
 }
 
-/** Appends the style text, if any, to the user's prompt. */
-export function combinePrompt(prompt, style = '') {
-  const [subject, extra] = [prompt.trim(), style.trim()];
-  return extra ? `${subject}. Style: ${extra}` : subject;
+const TOKEN_GUIDANCE =
+  'Art for a tabletop RPG character token, used on a virtual tabletop (Foundry VTT). Show one character or creature, centered and fully inside the frame, readable at small size, with clear silhouette and no text, borders or watermarks. Subject:';
+
+const REF_GUIDANCE =
+  'Use the attached reference image(s) as the visual reference for the character\'s appearance and style.';
+
+/** Wraps the user's prompt in the tool's own guidance, then adds the style, how to use any refs, and the character details. */
+export function combinePrompt(prompt, style = '', details = '', hasRefs = false) {
+  const [subject, extra, sheet] = [prompt.trim(), style.trim(), details.trim()];
+  const text = `${TOKEN_GUIDANCE} ${subject}`;
+  const styled = extra ? `${text}. Style: ${extra}` : text;
+  const withRefs = hasRefs ? `${styled}. ${REF_GUIDANCE}` : styled;
+  return sheet ? `${withRefs}\n\nCharacter details:\n${sheet}` : withRefs;
 }
