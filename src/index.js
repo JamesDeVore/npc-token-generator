@@ -1,4 +1,4 @@
-import { MODULE_ID } from './constants.js';
+import { isV14, MODULE_ID } from './constants.js';
 import { openGenerateDialog } from './dialog.js';
 import { onSocketMessage, SOCKET_NAME } from './relay.js';
 import { registerDefaultRefSettings, registerKeySettings, registerPresetSetting, registerProviderSetting, registerQualitySetting } from './settings.js';
@@ -18,12 +18,14 @@ Hooks.once('ready', () => {
 });
 
 Hooks.on('getActorContextOptions', (directory, options) => {
-  options.push({
-    name: 'NPCTOKEN.GenerateTokenArt',
-    icon: '<i class="fa-solid fa-wand-magic-sparkles"></i>',
-    condition: (li) => game.user.isGM || Boolean(game.actors.get(li.dataset.entryId)?.isOwner),
-    callback: (li) => openGenerateDialog(game.actors.get(li.dataset.entryId)),
-  });
+  const label = 'NPCTOKEN.GenerateTokenArt';
+  const icon = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+  const visible = (li) => game.user.isGM || Boolean(game.actors.get(li.dataset.entryId)?.isOwner);
+  const open = (li) => openGenerateDialog(game.actors.get(li.dataset.entryId));
+  // v14 renamed these fields and warns about the old names.
+  options.push(isV14()
+    ? { label, icon, visible, onClick: (event, li) => open(li) }
+    : { name: label, icon, condition: visible, callback: open });
 });
 
 Hooks.on('renderActorDirectory', (directory, element) => {

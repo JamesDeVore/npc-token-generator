@@ -1,6 +1,6 @@
 # npc-token-generator
 
-Foundry VTT v13 module: create or re-skin tokens with AI-generated art. Design lives in `SPEC.md`.
+Foundry VTT v13 and v14 module: create or re-skin tokens with AI-generated art. Design lives in `SPEC.md`.
 
 ## Check command
 
@@ -14,7 +14,7 @@ To release, bump `version` in `static/module.json` and push to `main`; `.github/
 
 - Minimal comments. Comment only a why the code cannot show, in one line. No JSDoc on obvious functions, no commented-out code.
 - Early returns over nested `if`/`else`. Guard clauses first, happy path last and unindented.
-- Plain JavaScript ES modules in `src/`, bundled by webpack into `dist/`. No TypeScript. Static files (`module.json`, `lang/`, `templates/`, `styles/`) live in `static/` and are copied as-is. Use the Foundry v13 APIs (`foundry.applications.api.ApplicationV2`/`DialogV2`, `foundry.applications.apps.FilePicker`) rather than deprecated globals.
+- Plain JavaScript ES modules in `src/`, bundled by webpack into `dist/`. No TypeScript. Static files (`module.json`, `lang/`, `templates/`, `styles/`) live in `static/` and are copied as-is. Use the current Foundry APIs (`foundry.applications.api.ApplicationV2`/`DialogV2`, `foundry.applications.apps.FilePicker`) rather than deprecated globals. Where v14 renamed something, branch on `isV14()`.
 - Small functions with one job. Prefer `const`, `async`/`await` and named exports. No default exports, no classes unless Foundry requires one.
 - Names say what something is: `generateImages`, not `doStuff`. Booleans read as questions (`isGM`, `canUpload`).
 - Every user-facing string goes through `game.i18n.localize`/`format`. No hard-coded English in code.

@@ -5,3 +5,5 @@ export const OPENAI_QUALITY_SETTING = 'openaiQuality';
 export const OPENAI_KEY_SETTING = 'openaiApiKey';
 export const GEMINI_KEY_SETTING = 'geminiApiKey';
 export const DEFAULT_REF_SETTINGS = ['defaultRef1', 'defaultRef2', 'defaultRef3', 'defaultRef4'];
+
+export const isV14 = () => game.release.generation >= 14;

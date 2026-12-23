@@ -1,4 +1,4 @@
-import { MODULE_ID } from './constants.js';
+import { isV14, MODULE_ID } from './constants.js';
 
 const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 
@@ -12,6 +12,15 @@ export function artFilename({ name, id }, mimeType, timestamp) {
 }
 
 const PREVIOUS = 'previous';
+
+// v14 deprecates the "==key" and "-=key" update syntax, and v13 has no operators to use instead.
+const replacePrevious = (snapshot) => (isV14()
+  ? { [`flags.${MODULE_ID}.${PREVIOUS}`]: foundry.data.operators.ForcedReplacement.create(snapshot) }
+  : { [`flags.${MODULE_ID}.==${PREVIOUS}`]: snapshot });
+
+const clearPrevious = () => (isV14()
+  ? { [`flags.${MODULE_ID}.${PREVIOUS}`]: foundry.data.operators.ForcedDeletion.create() }
+  : { [`flags.${MODULE_ID}.-=${PREVIOUS}`]: null });
 
 export const sceneTokens = (scene, actor) => scene?.tokens.filter((token) => token.actorId === actor.id) ?? [];
 
@@ -37,7 +46,7 @@ export function revertPayloads({ img, prototype, tokens = {} }, scenes) {
   const actor = {
     ...(img !== undefined && { img }),
     ...(prototype !== undefined && { 'prototypeToken.texture.src': prototype }),
-    [`flags.${MODULE_ID}.-=${PREVIOUS}`]: null,
+    ...clearPrevious(),
   };
   // Scenes and tokens may have been deleted since, and updating a missing id throws.
   const sceneUpdates = Object.entries(tokens).map(([sceneId, sources]) => {
@@ -79,10 +88,10 @@ export async function applyArt(actor, blob, targets, upload = storeImage) {
   const path = await upload(actor, blob);
 
   // The snapshot is saved before any token changes, so a partial failure can still be reverted.
-  // "==" replaces the old flag; a plain update would merge into it.
+  // The old flag is replaced; a plain update would merge into it.
   await actor.update({
     ...artUpdate(path, targets),
-    [`flags.${MODULE_ID}.==${PREVIOUS}`]: artSnapshot(actor, targets),
+    ...replacePrevious(artSnapshot(actor, targets)),
   });
   if (tokens.length) await scene.updateEmbeddedDocuments('Token', tokenUpdates(path, tokens));
 }

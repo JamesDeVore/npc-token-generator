@@ -1,6 +1,6 @@
 # NPC Token Generator
 
-Create token and actor images on the fly in Foundry VTT v13. Describe a character, pick the image you like, and the module saves it and puts it on the actor or token.
+Create token and actor images on the fly in Foundry VTT. Describe a character, pick the image you like, and the module saves it and puts it on the actor or token.
 
 It works with any game system. You need your own API key from OpenAI or Google Gemini, and they bill you for each image.
 

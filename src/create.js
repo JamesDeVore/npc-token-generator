@@ -35,17 +35,22 @@ function viewCentreCorner(size) {
   return canvas.grid.getSnappedPoint(corner, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_VERTEX });
 }
 
+// v14 scenes have levels, and a token lands on the default one unless told otherwise. v13 has no canvas.level.
+const viewedLevel = () => (canvas.level
+  ? { level: canvas.level.id, elevation: canvas.level.elevation.base }
+  : {});
+
 /** Puts the actor's token in the middle of the current view, if this user may create tokens. */
 export async function placeToken(actor) {
   if (!game.user.can('TOKEN_CREATE')) {
     return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.CannotPlace'));
   }
   const token = await actor.getTokenDocument();
-  await canvas.scene.createEmbeddedDocuments('Token', [{ ...token.toObject(), ...viewCentreCorner(token) }]);
+  await canvas.scene.createEmbeddedDocuments('Token', [{ ...token.toObject(), ...viewCentreCorner(token), ...viewedLevel() }]);
 }
 
 /** Puts a token with no actor behind it in the middle of the current view. */
 export async function placeTokenOnly(name, path) {
   const { x, y } = viewCentreCorner({ width: 1, height: 1 });
-  await canvas.scene.createEmbeddedDocuments('Token', [{ name, x, y, texture: { src: path } }]);
+  await canvas.scene.createEmbeddedDocuments('Token', [{ name, x, y, ...viewedLevel(), texture: { src: path } }]);
 }

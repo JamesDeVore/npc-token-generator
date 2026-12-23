@@ -23,7 +23,7 @@ class Docs extends Map {
 const token = (id, actorId, src) => ({ id, actorId, texture: { src } });
 
 /** Stubs the Foundry globals applyArt touches and records what it does with them. */
-function stubFoundry({ mkdirError, uploadResponse = { path: 'worlds/w/token-art/x.svg' } } = {}) {
+function stubFoundry({ mkdirError, uploadResponse = { path: 'worlds/w/token-art/x.svg' }, generation = 13 } = {}) {
   const calls = { uploads: [], updates: [], tokenUpdates: [] };
   const picker = {
     createDirectory: async () => {
@@ -35,7 +35,7 @@ function stubFoundry({ mkdirError, uploadResponse = { path: 'worlds/w/token-art/
     },
   };
   globalThis.foundry = { applications: { apps: { FilePicker: { implementation: picker } } } };
-  globalThis.game = { world: { id: 'w' }, i18n: { localize: (key) => key } };
+  globalThis.game = { release: { generation }, world: { id: 'w' }, i18n: { localize: (key) => key } };
   const scene = {
     id: 's1',
     tokens: new Docs([token('t1', 'abc', 't1.png'), token('t2', 'other', 't2.png')]),
@@ -131,6 +131,24 @@ test('reverts tokens and actor from the flag, and does nothing without one', asy
   await revertArt(actor);
   assert.deepEqual(calls.updates, [{ 'prototypeToken.texture.src': 'proto.png', [CLEAR]: null }]);
   assert.equal(calls.tokenUpdates.length, 1);
+});
+
+test('v14 replaces and clears the flag with operators', async () => {
+  const { actor, calls } = stubFoundry({ generation: 14 });
+  foundry.data = {
+    operators: {
+      ForcedReplacement: { create: (value) => ({ replacement: value }) },
+      ForcedDeletion: { create: () => 'deletion' },
+    },
+  };
+  const flag = 'flags.npc-token-generator.previous';
+  await applyArt(actor, blob, { portrait: true, tokens: [] });
+  actor.getFlag = () => ({ img: 'old.png' });
+  await revertArt(actor);
+  assert.deepEqual(calls.updates, [
+    { img: NEW, [flag]: { replacement: { img: 'old.png' } } },
+    { img: 'old.png', [flag]: 'deletion' },
+  ]);
 });
 
 test('leaves the actor alone when the folder or upload fails', async () => {

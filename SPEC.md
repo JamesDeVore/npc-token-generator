@@ -1,6 +1,6 @@
 # npc-token-generator — spec
 
-Foundry VTT v13 module. Create a new token, or re-skin an existing one, with AI-generated art. System-agnostic: touches only art fields.
+Foundry VTT v13 and v14 module. Create a new token, or re-skin an existing one, with AI-generated art. System-agnostic: touches only art fields.
 
 ## Entry points
 All open the same dialog:
@@ -36,13 +36,13 @@ All open the same dialog:
 
 ## Testing
 - Unit tests for the provider interface + dialog logic with a fake provider (no paid calls).
-- Manual: local Foundry v13 world, screenshot each entry point and both modes.
+- Manual: local Foundry v13 and v14 worlds, screenshot each entry point and both modes.
 
 ## Package conventions
 Follows https://foundryvtt.com/article/module-development/.
 - Source in `src/` (incl. `src/providers/`), static files in `static/`. Webpack builds `dist/`, which is the module. Installed folder name must equal `id` (`npc-token-generator`).
 - Built layout: `module.json`, `scripts/index.js`, `styles/`, `templates/`, `lang/en.json`.
-- `module.json`: `id`, `title`, `description`, `version`, `authors`, `compatibility` (`minimum: "13"`, `verified: "13"`), `esmodules` (not `scripts`), `styles`, `languages`, `socket: true`, `url`, `manifest`, `download`, `license`, `readme`, `bugs`, `changelog`.
+- `module.json`: `id`, `title`, `description`, `version`, `authors`, `compatibility` (`minimum: "13"`, `verified: "14"`), `esmodules` (not `scripts`), `styles`, `languages`, `socket: true`, `url`, `manifest`, `download`, `license`, `readme`, `bugs`, `changelog`.
 - Socket event name: `module.npc-token-generator`.
 - All UI strings go through `game.i18n` with keys in `lang/en.json`.
 - No `system` restriction, no `relationships` (system-agnostic, no dependencies).

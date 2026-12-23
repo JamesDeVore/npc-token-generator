@@ -4,7 +4,7 @@
   "description": "Create or re-skin tokens with AI-generated art.",
   "version": "0.2.5",
   "authors": [{ "name": "James DeVore" }],
-  "compatibility": { "minimum": "13", "verified": "13" },
+  "compatibility": { "minimum": "13", "verified": "14" },
   "esmodules": ["scripts/index.js"],
   "styles": ["styles/npc-token-generator.css"],
   "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
