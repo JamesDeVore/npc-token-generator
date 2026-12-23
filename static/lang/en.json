@@ -70,7 +70,7 @@
         "Hint": "Added to every new dialog, where it can be removed."
       }
     },
-    "Applying": "Applying image in the background…",
+    "Applying": "Saving token art…",
     "Applied": "New art applied to {name}.",
     "Created": "Created {name}.",
     "Reverted": "Previous art restored for {name}.",
