@@ -2,7 +2,7 @@
   "id": "npc-token-generator",
   "title": "NPC Token Generator",
   "description": "Create or re-skin tokens with AI-generated art.",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "authors": [{ "name": "James DeVore" }],
   "compatibility": { "minimum": "13", "verified": "14" },
   "esmodules": ["scripts/index.js"],
