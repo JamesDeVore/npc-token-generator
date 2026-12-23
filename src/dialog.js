@@ -242,7 +242,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       const transparent = Boolean(getActiveProvider().capabilities.transparent && this.#isTransparent());
       const style = this.#presets().find(({ name }) => name === this.#preset)?.prompt;
       const tokenOnly = !this.#actor && this.#isTokenOnly;
-      const request = { actorId: this.#actor?.id, tokenOnly, n: this.#count, prompt: combinePrompt(prompt, style, details, refs.length > 0), refs, transparent };
+      // A new token has no sheet yet, only the name typed in the form.
+      const name = this.#name.trim();
+      const sheet = !this.#actor && name ? `Name: ${name}` : details;
+      const request = { actorId: this.#actor?.id, tokenOnly, n: this.#count, prompt: combinePrompt(prompt, style, sheet, refs.length > 0), refs, transparent };
       const blobs = await generateImages(request);
       this.#discardImages();
       this.#images = blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));

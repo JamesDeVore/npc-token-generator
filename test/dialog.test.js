@@ -43,7 +43,7 @@ test('attached refs reach the provider as Blobs, within its limit, and are revok
   const revoke = t.mock.method(URL, 'revokeObjectURL');
 
   const { openGenerateDialog } = await import('../src/dialog.js');
-  const actor = { id: 'abc', name: 'Grik', type: 'npc', system: {}, items: [], img: CONST.DEFAULT_TOKEN };
+  const actor = { id: 'abc', name: 'Grik', type: 'npc', toObject: () => ({ system: {} }), items: [], img: CONST.DEFAULT_TOKEN };
   const dialog = await openGenerateDialog(actor);
   const { actions, form } = dialog.constructor.DEFAULT_OPTIONS;
 
@@ -84,7 +84,7 @@ test('the transparency flag follows the token targets until set by hand', async 
   assert.equal(defaultTransparent({ prototype: false, placed: true }), true);
   assert.equal(defaultTransparent({ prototype: false, placed: false }), false);
 
-  const dialog = await openGenerateDialog({ id: 'def', name: 'Grik', type: 'npc', system: {}, items: [] });
+  const dialog = await openGenerateDialog({ id: 'def', name: 'Grik', type: 'npc', toObject: () => ({ system: {} }), items: [] });
   const { form } = dialog.constructor.DEFAULT_OPTIONS;
   const generate = () => form.handler.call(dialog, null, null, { object: { prompt: 'goblin' } });
   const checkbox = (checked) => {
@@ -163,7 +163,14 @@ test('create mode makes an actor with the art, cleans up failures and only place
       },
     },
   };
-  providers.stub = { capabilities: { maxRefs: 0 }, generate: async () => [new Blob(['a'], { type: 'image/png' })] };
+  const prompts = [];
+  providers.stub = {
+    capabilities: { maxRefs: 0 },
+    generate: async ({ prompt }) => {
+      prompts.push(prompt);
+      return [new Blob(['a'], { type: 'image/png' })];
+    },
+  };
   t.after(() => delete providers.stub);
   t.mock.method(console, 'error', () => {});
 
@@ -184,6 +191,7 @@ test('create mode makes an actor with the art, cleans up failures and only place
   };
 
   const dialog = await createFrom({ place: true });
+  assert.equal(prompts[0], combinePrompt('goblin', '', 'Name: Snik'));
   const context = await dialog._prepareContext();
   assert.deepEqual([context.isCreate, context.canRevert, context.hasPlacedTokens], [true, false, false]);
   assert.deepEqual(context.types.map(({ type, label }) => [type, label]), [['npc', 'TYPES.Actor.npc'], ['odd', 'odd']]);
@@ -215,7 +223,7 @@ test('loading default references does not hold up the first render', async (t) =
   t.mock.method(globalThis, 'fetch', async () => new Response('art', { headers: { 'Content-Type': 'image/png' } }));
 
   const { openGenerateDialog } = await import('../src/dialog.js');
-  const dialog = await openGenerateDialog({ id: 'ghi', name: 'Grik', type: 'npc', system: {}, items: [] });
+  const dialog = await openGenerateDialog({ id: 'ghi', name: 'Grik', type: 'npc', toObject: () => ({ system: {} }), items: [] });
   // Foundry queues renders, so one requested here only starts once the first has finished.
   let finishFirstRender;
   const firstRender = new Promise((resolve) => { finishFirstRender = resolve; });

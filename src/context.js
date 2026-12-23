@@ -16,9 +16,12 @@ export function noteTexts(data, path = '') {
 }
 
 /** Name, type, item names by item type, then notes, as plain text the image model can use. */
-export function actorDetails({ name, type, system, items }) {
+export function actorDetails(actor) {
+  const { name, type, items } = actor;
   const byType = Map.groupBy(items.map(({ name: itemName, type: itemType }) => ({ itemName, itemType })), ({ itemType }) => itemType);
   const itemLines = [...byType].map(([itemType, list]) => `${itemType}: ${list.map(({ itemName }) => itemName).join(', ')}`);
+  // Live system data can hold circular references; the saved data cannot.
+  const { system } = actor.toObject();
   const notes = [...new Set(noteTexts(system))].join(' ').slice(0, MAX_NOTES);
   const lines = [`Name: ${name}`, `Type: ${type}`, ...(notes ? [`Notes: ${notes}`] : []), ...itemLines];
   return lines.join('\n').slice(0, MAX_DETAILS);

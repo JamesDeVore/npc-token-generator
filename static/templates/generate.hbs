@@ -1,62 +1,88 @@
-<section>
+<section class="art-form">
   {{#if isCreate}}
-  <div class="form-group">
-    <label for="{{id}}-name">{{localize "NPCTOKEN.Dialog.Name"}}</label>
-    <input type="text" id="{{id}}-name" name="actorName" value="{{name}}" required {{disabled isBusy}}>
-  </div>
-  {{#if canPlaceTokenOnly}}
-  <div class="form-group">
-    <label for="{{id}}-token-only">{{localize "NPCTOKEN.Dialog.TokenOnly"}}</label>
-    <input type="checkbox" id="{{id}}-token-only" name="tokenOnly" {{checked isTokenOnly}} {{disabled isBusy}}>
-  </div>
-  {{/if}}
-  {{#unless isTokenOnly}}
-  <div class="form-group">
-    <label for="{{id}}-type">{{localize "NPCTOKEN.Dialog.ActorType"}}</label>
-    <select id="{{id}}-type" name="actorType" {{disabled isBusy}}>
-      {{#each types}}
-      <option value="{{type}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
-      {{/each}}
-    </select>
+  <div class="field-row">
+    <div class="field">
+      <label for="{{id}}-name">{{localize "NPCTOKEN.Dialog.Name"}}</label>
+      <input type="text" id="{{id}}-name" name="actorName" value="{{name}}" required {{disabled isBusy}}>
+    </div>
+    {{#unless isTokenOnly}}
+    <div class="field">
+      <label for="{{id}}-type">{{localize "NPCTOKEN.Dialog.ActorType"}}</label>
+      <select id="{{id}}-type" name="actorType" {{disabled isBusy}}>
+        {{#each types}}
+        <option value="{{type}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{/unless}}
   </div>
   {{#if hasScene}}
-  <div class="form-group">
-    <label for="{{id}}-place">{{localize "NPCTOKEN.Dialog.Place"}}</label>
-    <input type="checkbox" id="{{id}}-place" name="place" {{checked isPlacing}} {{disabled isBusy}}>
+  <div class="checks">
+    {{#if canPlaceTokenOnly}}
+    <label>
+      <input type="checkbox" name="tokenOnly" {{checked isTokenOnly}} {{disabled isBusy}}>
+      {{localize "NPCTOKEN.Dialog.TokenOnly"}}
+    </label>
+    {{/if}}
+    {{#unless isTokenOnly}}
+    <label>
+      <input type="checkbox" name="place" {{checked isPlacing}} {{disabled isBusy}}>
+      {{localize "NPCTOKEN.Dialog.Place"}}
+    </label>
+    {{/unless}}
   </div>
   {{/if}}
-  {{/unless}}
   {{/if}}
-  <div class="form-group stacked">
+
+  <div class="field">
     <label for="{{id}}-prompt">{{localize "NPCTOKEN.Dialog.Prompt"}}</label>
     <textarea id="{{id}}-prompt" name="prompt" rows="3" {{#if isCreate}}required{{/if}}>{{prompt}}</textarea>
   </div>
   {{#unless isCreate}}
-  <div class="form-group stacked">
+  <div class="field">
     <label for="{{id}}-details">{{localize "NPCTOKEN.Dialog.Details"}}</label>
     <textarea id="{{id}}-details" name="details" rows="5">{{details}}</textarea>
     <p class="hint">{{localize "NPCTOKEN.Dialog.DetailsHint"}}</p>
   </div>
   {{/unless}}
-  <div class="form-group">
-    <label for="{{id}}-preset">{{localize "NPCTOKEN.Dialog.Style"}}</label>
-    <select id="{{id}}-preset" name="preset" {{disabled isBusy}}>
-      <option value="">{{localize "NPCTOKEN.Dialog.None"}}</option>
-      {{#each presets}}
-      <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
-      {{/each}}
-    </select>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="{{id}}-preset">{{localize "NPCTOKEN.Dialog.Style"}}</label>
+      <select id="{{id}}-preset" name="preset" {{disabled isBusy}}>
+        <option value="">{{localize "NPCTOKEN.Dialog.None"}}</option>
+        {{#each presets}}
+        <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="{{id}}-count">{{localize "NPCTOKEN.Dialog.Count"}}</label>
+      <select id="{{id}}-count" name="count" {{disabled isBusy}}>
+        {{#each counts}}
+        <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{value}}</option>
+        {{/each}}
+      </select>
+    </div>
   </div>
+  {{#if hasTransparentSupport}}
+  <div class="checks">
+    <label>
+      <input type="checkbox" name="transparent" {{checked isTransparent}} {{disabled isBusy}}>
+      {{localize "NPCTOKEN.Dialog.Transparent"}}
+    </label>
+  </div>
+  {{/if}}
 
   {{#if hasRefSupport}}
   <details class="refs" {{#if isRefsOpen}}open{{/if}}>
     <summary>{{localize "NPCTOKEN.Dialog.References"}} ({{refs.length}})</summary>
     <fieldset {{disabled isBusy}}>
-      <div class="form-group">
+      <div class="field">
         <label for="{{id}}-upload">{{localize "NPCTOKEN.Dialog.Upload"}}</label>
         <input type="file" id="{{id}}-upload" accept="image/*" multiple>
       </div>
-      <div class="flexrow">
+      <div class="field-row">
         <button type="button" data-action="browse">
           <i class="fa-solid fa-file-import"></i>
           {{localize "NPCTOKEN.Dialog.Browse"}}
@@ -84,52 +110,39 @@
   {{/if}}
 
   {{#unless isCreate}}
-  <fieldset {{disabled isBusy}}>
+  <fieldset class="field" {{disabled isBusy}}>
     <legend>{{localize "NPCTOKEN.Dialog.ApplyTo"}}</legend>
-    <div class="form-group">
-      <label for="{{id}}-portrait">{{localize "NPCTOKEN.Dialog.Portrait"}}</label>
-      <input type="checkbox" id="{{id}}-portrait" name="portrait" {{checked applyTo.portrait}}>
+    <div class="checks">
+      <label>
+        <input type="checkbox" name="portrait" {{checked applyTo.portrait}}>
+        {{localize "NPCTOKEN.Dialog.Portrait"}}
+      </label>
+      <label>
+        <input type="checkbox" name="prototype" {{checked applyTo.prototype}}>
+        {{localize "NPCTOKEN.Dialog.Prototype"}}
+      </label>
+      {{#if hasPlacedTokens}}
+      <label>
+        <input type="checkbox" name="placed" {{checked applyTo.placed}}>
+        {{localize "NPCTOKEN.Dialog.Placed"}}
+      </label>
+      {{/if}}
     </div>
-    <div class="form-group">
-      <label for="{{id}}-prototype">{{localize "NPCTOKEN.Dialog.Prototype"}}</label>
-      <input type="checkbox" id="{{id}}-prototype" name="prototype" {{checked applyTo.prototype}}>
-    </div>
-    {{#if hasPlacedTokens}}
-    <div class="form-group">
-      <label for="{{id}}-placed">{{localize "NPCTOKEN.Dialog.Placed"}}</label>
-      <input type="checkbox" id="{{id}}-placed" name="placed" {{checked applyTo.placed}}>
-    </div>
-    {{/if}}
   </fieldset>
   {{/unless}}
 
-  <div class="form-group">
-    <label for="{{id}}-count">{{localize "NPCTOKEN.Dialog.Count"}}</label>
-    <select id="{{id}}-count" name="count" {{disabled isBusy}}>
-      {{#each counts}}
-      <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{value}}</option>
-      {{/each}}
-    </select>
+  <div class="actions">
+    <button type="submit" {{disabled isBusy}}>
+      <i class="fa-solid {{#if isBusy}}fa-spinner fa-spin{{else if images.length}}fa-rotate-right{{else}}fa-wand-magic-sparkles{{/if}}"></i>
+      {{#if images.length}}{{localize "NPCTOKEN.Dialog.Regenerate"}}{{else}}{{localize "NPCTOKEN.Dialog.Generate"}}{{/if}}
+    </button>
+    {{#if canRevert}}
+    <button type="button" data-action="revert" {{disabled isBusy}}>
+      <i class="fa-solid fa-rotate-left"></i>
+      {{localize "NPCTOKEN.Dialog.Revert"}}
+    </button>
+    {{/if}}
   </div>
-
-  {{#if hasTransparentSupport}}
-  <div class="form-group">
-    <label for="{{id}}-transparent">{{localize "NPCTOKEN.Dialog.Transparent"}}</label>
-    <input type="checkbox" id="{{id}}-transparent" name="transparent" {{checked isTransparent}} {{disabled isBusy}}>
-  </div>
-  {{/if}}
-
-  <button type="submit" {{disabled isBusy}}>
-    <i class="fa-solid {{#if isBusy}}fa-spinner fa-spin{{else}}fa-wand-magic-sparkles{{/if}}"></i>
-    {{localize "NPCTOKEN.Dialog.Generate"}}
-  </button>
-
-  {{#if canRevert}}
-  <button type="button" data-action="revert" {{disabled isBusy}}>
-    <i class="fa-solid fa-rotate-left"></i>
-    {{localize "NPCTOKEN.Dialog.Revert"}}
-  </button>
-  {{/if}}
 
   {{#if images.length}}
   <p class="hint">{{#if isTokenOnly}}{{localize "NPCTOKEN.Dialog.TokenOnlyHint"}}{{else if isCreate}}{{localize "NPCTOKEN.Dialog.CreateHint"}}{{else}}{{localize "NPCTOKEN.Dialog.PickHint"}}{{/if}}</p>
