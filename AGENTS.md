@@ -12,7 +12,7 @@ To release, bump `version` in `static/module.json` and push to `main`; `.github/
 
 ## Code conventions
 
-- Minimal comments. Comment only a why the code cannot show, in one line. No JSDoc on obvious functions, no commented-out code.
+- Minimal comments. Inside functions, comment only a why the code cannot show, in one line. Every named function gets JSDoc with its `@param` and `@returns` types; say what the name leaves out, not what it repeats. Foundry lifecycle overrides (`_onRender`) need none. No commented-out code.
 - Early returns over nested `if`/`else`. Guard clauses first, happy path last and unindented.
 - Plain JavaScript ES modules in `src/`, bundled by webpack into `dist/`. No TypeScript. Static files (`module.json`, `lang/`, `templates/`, `styles/`) live in `static/` and are copied as-is. Use the current Foundry APIs (`foundry.applications.api.ApplicationV2`/`DialogV2`, `foundry.applications.apps.FilePicker`) rather than deprecated globals. Where v14 renamed something, branch on `isV14()`.
 - Small functions with one job. Prefer `const`, `async`/`await` and named exports. No default exports, no classes unless Foundry requires one.

@@ -3,6 +3,7 @@ import { DEFAULT_PRESETS } from './presets.js';
 import { DEFAULT_PROVIDER, providers } from './providers/index.js';
 import { DEFAULT_QUALITY, QUALITIES } from './providers/openai.js';
 
+/** Registers the world setting for the image provider. */
 export function registerProviderSetting() {
   const choices = Object.keys(providers).map((id) => [id, `NPCTOKEN.Settings.Provider.Choices.${id}`]);
   game.settings.register(MODULE_ID, PROVIDER_SETTING, {
@@ -15,6 +16,7 @@ export function registerProviderSetting() {
   });
 }
 
+/** Registers the world setting for OpenAI's image quality, which sets the price. */
 export function registerQualitySetting() {
   const choices = QUALITIES.map((id) => [id, `NPCTOKEN.Settings.OpenAIQuality.Choices.${id}`]);
   game.settings.register(MODULE_ID, OPENAI_QUALITY_SETTING, {
@@ -28,10 +30,17 @@ export function registerQualitySetting() {
   });
 }
 
+/**
+ * Settings input with room for several lines.
+ * @param {DataField} field
+ * @param {object} config
+ * @returns {HTMLTextAreaElement}
+ */
 function textareaInput(field, config) {
   return foundry.applications.fields.createTextareaInput({ ...config, rows: 6 });
 }
 
+/** Registers the world setting for the style presets, stored as the text `parsePresets` reads. */
 export function registerPresetSetting() {
   game.settings.register(MODULE_ID, PRESET_SETTING, {
     name: 'NPCTOKEN.Settings.StylePresets.Name',
@@ -44,6 +53,12 @@ export function registerPresetSetting() {
   });
 }
 
+/**
+ * Settings input that hides the key and keeps the browser from filling in a saved password.
+ * @param {DataField} field
+ * @param {object} config
+ * @returns {HTMLInputElement}
+ */
 function passwordInput(field, config) {
   const input = foundry.applications.fields.createTextInput(config);
   input.type = 'password';
@@ -83,4 +98,8 @@ export function registerDefaultRefSettings() {
   }));
 }
 
+/**
+ * Paths of the default reference images the GM has set.
+ * @returns {string[]}
+ */
 export const defaultRefPaths = () => DEFAULT_REF_SETTINGS.map((key) => game.settings.get(MODULE_ID, key)).filter(Boolean);

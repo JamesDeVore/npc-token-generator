@@ -4,7 +4,11 @@ export const DEFAULT_PRESETS = [
   'Painterly: painterly fantasy illustration, visible brush strokes, rich colour',
 ].join('\n');
 
-/** Reads `Name: prompt text` lines, skipping any without both parts. */
+/**
+ * Reads `Name: prompt text` lines, skipping any without both parts.
+ * @param {string} text
+ * @returns {{ name: string, prompt: string }[]}
+ */
 export function parsePresets(text) {
   return text.split('\n').flatMap((line) => {
     const colon = line.indexOf(':');
@@ -23,7 +27,14 @@ const TOKEN_GUIDANCE =
 const REF_GUIDANCE =
   'Use the attached reference image(s) as the visual reference for the character\'s appearance and style.';
 
-/** Wraps the user's prompt in the tool's own guidance, then adds the style, how to use any refs, and the character details. */
+/**
+ * Wraps the user's prompt in the tool's own guidance, then adds the style, how to use any refs, and the character details.
+ * @param {string} prompt
+ * @param {string} [style] Prompt text of the chosen preset.
+ * @param {string} [details]
+ * @param {boolean} [hasRefs]
+ * @returns {string}
+ */
 export function combinePrompt(prompt, style = '', details = '', hasRefs = false) {
   const [subject, extra, sheet] = [prompt.trim(), style.trim(), details.trim()];
   const text = `${TOKEN_GUIDANCE} ${subject}`;

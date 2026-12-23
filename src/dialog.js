@@ -10,12 +10,25 @@ import { defaultRefPaths } from './settings.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** Token art wants a transparent background; a portrait on its own does not. */
-/** NPC when the system has that type, else the first type in the list. */
+/**
+ * NPC when the system has that type, else the first type in the list.
+ * @param {{ type: string }[]} types
+ * @returns {string|undefined}
+ */
 export const defaultActorType = (types) => types.find(({ type }) => type === 'npc')?.type ?? types[0]?.type;
 
+/**
+ * Token art wants a transparent background; a portrait on its own does not.
+ * @param {{ prototype?: boolean, placed?: boolean }} applyTo
+ * @returns {boolean}
+ */
 export const defaultTransparent = ({ prototype, placed }) => Boolean(prototype || placed);
 
+/**
+ * Logs the error and shows it to the user.
+ * @param {Error} error
+ * @param {string} [key] Translation key of a text with a `{message}` placeholder.
+ */
 function reportError(error, key = 'NPCTOKEN.Error.Failed') {
   console.error(`${MODULE_ID} |`, error);
   ui.notifications.error(game.i18n.format(key, { message: error.message }));
@@ -124,6 +137,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#images.length) this.#addDefaultRefs();
   }
 
+  /** Attaches the GM's default reference images. */
   async #addDefaultRefs() {
     for (const path of defaultRefPaths()) await this.#addRefFromPath(path);
   }
@@ -146,23 +160,40 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const target of [prototype, placed]) target?.addEventListener('change', () => this.#followTargets());
   }
 
+  /**
+   * The style presets from the settings, read each time so edits show up at once.
+   * @returns {{ name: string, prompt: string }[]}
+   */
   #presets() {
     return parsePresets(game.settings.get(MODULE_ID, PRESET_SETTING));
   }
 
+  /**
+   * The user's choice, or the default for the ticked targets if they have not made one.
+   * @returns {boolean}
+   */
   #isTransparent() {
     return this.#transparent ?? defaultTransparent(this.#applyTo);
   }
 
+  /** Updates the transparency checkbox after a target is ticked or unticked. */
   #followTargets() {
     this.#saveInputs();
     this.element.elements.transparent.checked = this.#isTransparent();
   }
 
+  /**
+   * How many references the active provider allows.
+   * @returns {number}
+   */
   #refLimit() {
     return refLimit(getActiveProvider().capabilities.maxRefs);
   }
 
+  /**
+   * Attaches the usable blobs, up to the limit, and warns about the rest.
+   * @param {Blob[]} blobs
+   */
   async #addRefs(blobs) {
     // The file picker and fetches can finish after the dialog was closed.
     if (!this.rendered) return;
@@ -175,6 +206,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
   }
 
+  /**
+   * Attaches an image from Foundry's files, or warns if it cannot be loaded.
+   * @param {string} path
+   */
   async #addRefFromPath(path) {
     let blob;
     try {
@@ -188,7 +223,7 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#addRefs([blob]);
   }
 
-  // Rendering replaces the form, so keep what the user typed and ticked.
+  /** Copies the form into this dialog's fields. Rendering replaces the form, so call this first. */
   #saveInputs() {
     const { prompt, preset, count, portrait, prototype, placed } = this.element.elements;
     this.#prompt = prompt.value;
@@ -208,6 +243,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#applyTo = { portrait: portrait.checked, prototype: prototype.checked, placed: Boolean(placed?.checked) };
   }
 
+  /**
+   * The ticked targets, with the actor's tokens on the current scene.
+   * @returns {import('./art.js').ArtTargets}
+   */
   #targets() {
     const { portrait, prototype, placed } = this.#applyTo;
     const scene = canvas.scene;
@@ -220,18 +259,24 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#task !== 'apply') this.#release();
   }
 
+  /** Frees the images and references. Their object URLs hold memory until revoked. */
   #release() {
     this.#discardImages();
     for (const { url } of this.#refs) URL.revokeObjectURL(url);
     this.#refs = [];
   }
 
+  /** Frees the generated images. */
   #discardImages() {
     for (const { url } of this.#images) URL.revokeObjectURL(url);
     this.#images = [];
   }
 
-  // Runs one job at a time, showing the busy state and reporting failures.
+  /**
+   * Runs one job at a time, showing the busy state and reporting failures.
+   * @param {'generate'|'revert'} task
+   * @param {() => Promise<void>} job
+   */
   async #run(task, job) {
     if (this.#task) return;
     this.#saveInputs();
@@ -247,7 +292,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  // Closes at once so the user can carry on, and reopens with the images intact if the job fails.
+  /**
+   * Closes at once so the user can carry on, and reopens with the images intact if the job fails.
+   * @param {() => Promise<void>} job
+   */
   async #applyInBackground(job) {
     if (this.#task) return;
     this.#saveInputs();
@@ -264,6 +312,13 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
+  /**
+   * Form handler: generates images from what the user entered.
+   * @this {GenerateArtDialog}
+   * @param {SubmitEvent} event
+   * @param {HTMLFormElement} form
+   * @param {FormDataExtended} formData
+   */
   static async #generate(event, form, formData) {
     const prompt = formData.object.prompt.trim();
     // The sheet details alone are enough to work from.
@@ -285,11 +340,19 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
+  /**
+   * Lets the user pick a reference image from Foundry's files.
+   * @this {GenerateArtDialog}
+   */
   static async #browse() {
     const Picker = foundry.applications.apps.FilePicker.implementation;
     await new Picker({ type: 'image', callback: (path) => this.#addRefFromPath(path) }).render({ force: true });
   }
 
+  /**
+   * Attaches the actor's portrait as a reference, unless it is the default icon.
+   * @this {GenerateArtDialog}
+   */
   static async #useCurrentArt() {
     const { img } = this.#actor;
     if (!img || img === CONST.DEFAULT_TOKEN) {
@@ -298,6 +361,11 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#addRefFromPath(img);
   }
 
+  /**
+   * @this {GenerateArtDialog}
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target Its `data-index` says which reference.
+   */
   static async #removeRef(event, target) {
     const [ref] = this.#refs.splice(Number(target.dataset.index), 1);
     URL.revokeObjectURL(ref.url);
@@ -305,6 +373,12 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
   }
 
+  /**
+   * Applies the clicked image, or creates the actor or token with it in create mode.
+   * @this {GenerateArtDialog}
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target Its `data-index` says which image.
+   */
   static async #pick(event, target) {
     const image = this.#images[Number(target.dataset.index)];
     if (!this.#actor) return this.#create(image);
@@ -318,6 +392,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
+  /**
+   * Creates the actor, or only a token if that is ticked, wearing the image.
+   * @param {{ blob: Blob }} image
+   */
   async #create({ blob }) {
     const name = this.element.elements.actorName.value.trim();
     if (!name) return ui.notifications.warn(game.i18n.localize('NPCTOKEN.Error.EmptyName'));
@@ -332,6 +410,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
+  /**
+   * @param {string} name
+   * @param {Blob} blob
+   */
   async #createTokenOnly(name, blob) {
     await this.#applyInBackground(async () => {
       await placeTokenOnly(name, await uploadTokenImage(name, blob));
@@ -339,6 +421,10 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
+  /**
+   * Puts back the actor's previous art.
+   * @this {GenerateArtDialog}
+   */
   static async #revert() {
     await this.#run('revert', async () => {
       await revertArt(this.#actor);
@@ -347,5 +433,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
+/**
+ * @param {Actor|null} actor Null to create a new actor or token.
+ * @param {{ fromToken?: boolean }} [options] `fromToken` ticks the actor's placed tokens as a target.
+ */
 export const openGenerateDialog = (actor, options) =>
   new GenerateArtDialog(actor, options).render({ force: true });

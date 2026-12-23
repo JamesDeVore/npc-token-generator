@@ -49,7 +49,7 @@ For an existing actor, you can apply the image to the portrait, the prototype to
 
 ## Help
 
-Report bugs or ask for features in [GitHub Issues](https://github.com/JamesDeVore/npc-token-generator/issues).
+Report bugs or ask for features in [GitHub Issues](https://github.com/JamesDeVore/npc-token-generator/issues). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

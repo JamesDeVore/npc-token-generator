@@ -12,7 +12,11 @@ export const capabilities = { transparent: true, maxRefs: 16 };
 
 export const keySetting = { key: OPENAI_KEY_SETTING, label: 'NPCTOKEN.Settings.OpenAIKey' };
 
-/** Fetch options: JSON for the generations endpoint, or multipart for the edits endpoint when there are refs. */
+/**
+ * Fetch options: JSON for the generations endpoint, or multipart for the edits endpoint when there are refs.
+ * @param {import('./index.js').GenerateRequest & { apiKey: string, quality: string }} options
+ * @returns {RequestInit}
+ */
 export function buildRequest({ apiKey, prompt, refs, n, size, quality, transparent }) {
   const headers = { 'Authorization': `Bearer ${apiKey}` };
   const fields = {
@@ -35,14 +39,23 @@ export function buildRequest({ apiKey, prompt, refs, n, size, quality, transpare
   return { method: 'POST', headers, body };
 }
 
-/** Turns the API's JSON body into PNG blobs, or throws with OpenAI's own message and the HTTP status. */
+/**
+ * Turns the API's JSON body into PNG blobs, or throws with OpenAI's own message and the HTTP status.
+ * @param {number} status
+ * @param {any} body Parsed JSON, or null if it was not JSON.
+ * @returns {Blob[]}
+ */
 export function parseResponse(status, body) {
   if (body?.data) return body.data.map((image) => base64ToBlob(image.b64_json, 'image/png'));
   const message = body?.error?.message ?? game.i18n.format('NPCTOKEN.Error.BadResponse', { provider: 'OpenAI' });
   throw new Error(`${message} (HTTP ${status})`);
 }
 
-/** `n` PNG images from OpenAI, `size` pixels square, using the key stored in this browser. */
+/**
+ * PNG images from OpenAI, using the key stored in this browser.
+ * @param {import('./index.js').GenerateRequest} request
+ * @returns {Promise<Blob[]>}
+ */
 export async function generate({ prompt, refs, n, size, transparent }) {
   const apiKey = game.settings.get(MODULE_ID, OPENAI_KEY_SETTING);
   if (!apiKey) throw new Error(game.i18n.format('NPCTOKEN.Error.MissingKey', { provider: 'OpenAI' }));

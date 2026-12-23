@@ -8,15 +8,32 @@ export const capabilities = { transparent: true, maxRefs: 14 };
 
 export const keySetting = { key: GEMINI_KEY_SETTING, label: 'NPCTOKEN.Settings.GeminiKey' };
 
+/**
+ * The smallest of Gemini's image sizes that covers this many pixels.
+ * @param {number} size
+ * @returns {'1K'|'2K'|'4K'}
+ */
 const toImageSize = (size) => {
   if (size > 2048) return '4K';
   return size > 1024 ? '2K' : '1K';
 };
 
-/** A Blob as an inline image part of an Interactions `input` array. */
+/**
+ * A Blob as an inline image part of an Interactions `input` array.
+ * @param {Blob} blob
+ */
 const toImagePart = async (blob) => ({ type: 'image', mime_type: blob.type, data: await blobToBase64(blob) });
 
-/** Fetch options for one image: the Interactions API has no image count. `images` are parts from the refs. */
+/**
+ * Fetch options for one image: the Interactions API has no image count.
+ * @param {object} options
+ * @param {string} options.apiKey
+ * @param {string} options.prompt
+ * @param {object[]} [options.images] The refs, as made by `toImagePart`.
+ * @param {number} options.size
+ * @param {boolean} options.transparent
+ * @returns {RequestInit}
+ */
 export function buildRequest({ apiKey, prompt, images = [], size, transparent }) {
   return {
     method: 'POST',
@@ -38,7 +55,12 @@ export function buildRequest({ apiKey, prompt, images = [], size, transparent })
   };
 }
 
-/** The image in an interaction as a Blob, or throws with Google's (or the model's) message and the HTTP status. */
+/**
+ * The image in an interaction, or throws with Google's (or the model's) message and the HTTP status.
+ * @param {number} status
+ * @param {any} body Parsed JSON, or null if it was not JSON.
+ * @returns {Blob}
+ */
 export function parseResponse(status, body) {
   const content = body?.steps?.filter((step) => step.type === 'model_output').flatMap((step) => step.content ?? []) ?? [];
   const image = content.findLast((part) => part.type === 'image' && part.data);
@@ -52,6 +74,11 @@ export function parseResponse(status, body) {
   throw new Error(`${message} (HTTP ${status})`);
 }
 
+/**
+ * Sends one request and returns its image.
+ * @param {RequestInit} request
+ * @returns {Promise<Blob>}
+ */
 async function requestImage(request) {
   let response;
   try {
@@ -63,9 +90,13 @@ async function requestImage(request) {
   return parseResponse(response.status, await response.json().catch(() => null));
 }
 
-/** `n` images from Gemini, one request each, using the key stored in this browser. */
 // shortcut: refs go inline and Google caps the request at 20 MB, resize them or use the File API if users hit that.
 // shortcut: one failed request discards the other paid images, keep the successes if that happens often.
+/**
+ * Images from Gemini, one request each, using the key stored in this browser.
+ * @param {import('./index.js').GenerateRequest} request
+ * @returns {Promise<Blob[]>}
+ */
 export async function generate({ prompt, refs, n, size, transparent }) {
   const apiKey = game.settings.get(MODULE_ID, GEMINI_KEY_SETTING);
   if (!apiKey) throw new Error(game.i18n.format('NPCTOKEN.Error.MissingKey', { provider: 'Gemini' }));

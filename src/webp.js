@@ -1,4 +1,8 @@
-/** The image re-encoded as WebP at the same dimensions, transparency included, because PNGs are slow to upload. */
+/**
+ * The image re-encoded as WebP at the same dimensions, transparency included, because PNGs are slow to upload.
+ * @param {Blob} blob
+ * @returns {Promise<Blob>} The original blob if it is an SVG or the browser cannot encode WebP.
+ */
 export async function toWebp(blob) {
   // Only the testing provider returns SVG, and it is tiny already.
   if (blob.type === 'image/svg+xml') return blob;

@@ -2,9 +2,18 @@ export const capabilities = { transparent: true, maxRefs: 4 };
 
 const COLORS = ['#8b2e2e', '#2e5a8b', '#3d7a3d', '#6b3d7a', '#8b6b2e', '#2e7a75'];
 
+/**
+ * Makes text safe to put inside an SVG.
+ * @param {string} text
+ * @returns {string}
+ */
 const escapeXml = (text) => text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-/** Offline stand-in for an image API: `n` distinct SVG placeholders, `size` pixels square. Ignores `refs`. */
+/**
+ * Offline stand-in for an image API: distinct SVG placeholders. Ignores `refs`.
+ * @param {import('./index.js').GenerateRequest} request
+ * @returns {Promise<Blob[]>}
+ */
 export async function generate({ prompt, n, size, transparent }) {
   const label = escapeXml(prompt.slice(0, 40));
   return Array.from({ length: n }, (_, index) => {

@@ -3,19 +3,33 @@ const TEXT_PATH = /biography|appearance|notes|description|personality|backstory/
 const MAX_NOTES = 800;
 export const MAX_DETAILS = 2000;
 
+/**
+ * Plain text from HTML, with whitespace collapsed. For prompts only: the result is not safe to insert as HTML.
+ * @param {string} html
+ * @returns {string}
+ */
 export const stripHtml = (html) => html
   .replace(/<[^>]*>/g, ' ')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/\s+/g, ' ').trim();
 
-/** Every non-empty string in the actor's system data whose path looks like notes, HTML removed. */
+/**
+ * Every non-empty string in the actor's system data whose path looks like notes, HTML removed.
+ * @param {unknown} data
+ * @param {string} [path] Where `data` sits in the system data. Used by the recursion.
+ * @returns {string[]}
+ */
 export function noteTexts(data, path = '') {
   if (typeof data === 'string') return TEXT_PATH.test(path) && stripHtml(data) ? [stripHtml(data)] : [];
   if (!data || typeof data !== 'object') return [];
   return Object.entries(data).flatMap(([key, value]) => noteTexts(value, `${path}.${key}`));
 }
 
-/** Name, type, item names by item type, then notes, as plain text the image model can use. */
+/**
+ * Name, type, notes, then item names by item type, as plain text the image model can use.
+ * @param {Actor} actor
+ * @returns {string} At most `MAX_DETAILS` characters.
+ */
 export function actorDetails(actor) {
   const { name, type, items } = actor;
   const byType = Map.groupBy(items.map(({ name: itemName, type: itemType }) => ({ itemName, itemType })), ({ itemType }) => itemType);

@@ -11,24 +11,58 @@ export const MAX_IMAGES = 4;
 export const MAX_PROMPT_LENGTH = 4000;
 const TIMEOUTS = { generate: 5 * 60_000, upload: 60_000 };
 
+/**
+ * An image as sent over the socket.
+ * @typedef {{ type: string, base64: string }} EncodedImage `type` is a MIME type.
+ */
+
 const pending = new Map();
 // Names the file when there is no actor to name it after.
 const TOKEN_ONLY_OWNER = { name: 'token', id: 'token' };
 
+/**
+ * Only a GM's browser holds the API key, so everyone else goes through one.
+ * @param {User} user
+ * @returns {'local'|'relay'}
+ */
 export const generateRoute = (user) => (user.isGM ? 'local' : 'relay');
 
+/**
+ * Users who may not upload files go through the GM.
+ * @param {User} user
+ * @returns {'local'|'relay'}
+ */
 export const uploadRoute = (user) => (user.isGM || user.can('FILES_UPLOAD') ? 'local' : 'relay');
 
-/** Whether the user may generate and upload art for this actor. */
+/**
+ * Whether the user may generate and upload art for this actor.
+ * @param {Actor|undefined} actor
+ * @param {User|undefined} user
+ * @returns {boolean}
+ */
 export const canEditArt = (actor, user) => Boolean(actor && user && actor.testUserPermission(user, 'OWNER'));
 
-// Errors that reach a player are translation keys only: provider messages can quote part of the API key.
+/**
+ * An error whose text may reach a player. It holds a translation key only: provider messages can quote part of the API key.
+ * @param {string} key
+ * @returns {Error & { key: string }}
+ */
 const relayError = (key) => Object.assign(new Error(key), { key });
 
+/**
+ * The blob in a form the socket can carry.
+ * @param {Blob} blob
+ * @returns {Promise<EncodedImage>}
+ */
 async function encodeImage(blob) {
   return { type: blob.type, base64: await blobToBase64(blob) };
 }
 
+/**
+ * Reverses `encodeImage`. Throws a relay error if the image is malformed, since it may come from a player.
+ * @param {EncodedImage} image
+ * @returns {Blob}
+ */
 function decodeImage(image) {
   if (typeof image?.type !== 'string' || typeof image.base64 !== 'string') throw relayError('NPCTOKEN.Error.BadRequest');
   try {
@@ -38,7 +72,12 @@ function decodeImage(image) {
   }
 }
 
-/** Turns a player's generate payload into provider arguments, or throws. The count is capped and the size is never theirs to choose. */
+/**
+ * Turns a player's generate payload into provider arguments, or throws. The count is capped and the size is never theirs to choose.
+ * @param {Record<string, any>} payload Untrusted.
+ * @param {import('./providers/index.js').Provider['capabilities']} capabilities
+ * @returns {import('./providers/index.js').GenerateRequest}
+ */
 export function parseGenerateRequest({ prompt, n, refs, transparent }, capabilities) {
   const isValid = Number.isInteger(n) && n >= 1 && n <= MAX_IMAGES
     && typeof prompt === 'string' && prompt.trim() && prompt.length <= MAX_PROMPT_LENGTH
@@ -51,7 +90,12 @@ export function parseGenerateRequest({ prompt, n, refs, transparent }, capabilit
   return { n, size: IMAGE_SIZE, prompt, refs: blobs, transparent: transparent && Boolean(capabilities.transparent) };
 }
 
-/** Turns a player's upload payload into a Blob safe to store, or throws. */
+/**
+ * Turns a player's upload payload into a Blob safe to store, or throws.
+ * @param {Record<string, any>} payload Untrusted.
+ * @param {import('./providers/index.js').Provider} provider The active provider.
+ * @returns {Blob}
+ */
 export function parseUploadRequest({ image }, provider) {
   const blob = decodeImage(image);
   // SVG can carry script that would run as whoever opens it, so only the testing provider may use it.
@@ -71,7 +115,12 @@ const handlers = {
   },
 };
 
-/** Runs a player's request on the GM's client. `user` must be the sender Foundry reports, never payload data. */
+/**
+ * Runs a player's request on the GM's client. Failures are returned, not thrown.
+ * @param {{ action: 'generate'|'upload', payload: Record<string, any> }} message Untrusted: it comes straight from the player.
+ * @param {User} user The sender Foundry reports, never payload data.
+ * @returns {Promise<{ result: unknown }|{ error: string }>} `error` is a translation key.
+ */
 export async function handleRequest({ action, payload }, user) {
   try {
     if (!Object.hasOwn(handlers, action)) throw relayError('NPCTOKEN.Error.BadRequest');
@@ -114,6 +163,12 @@ export async function onSocketMessage(...args) {
 }
 
 // shortcut: one message per request and reply, broadcast to every client. Chunk it if large images drop the socket.
+/**
+ * Sends a request to the active GM's client and waits for the reply. Rejects if no GM is online or none answers in time.
+ * @param {'generate'|'upload'} action
+ * @param {Record<string, any>} payload
+ * @returns {Promise<any>} Whatever the action's handler returned.
+ */
 function askGM(action, payload) {
   const gm = game.users.activeGM;
   if (!gm) throw new Error(game.i18n.localize('NPCTOKEN.Error.NoGM'));
@@ -132,7 +187,17 @@ function askGM(action, payload) {
   });
 }
 
-/** `n` images for the actor (no actorId when it is yet to be created): straight from the provider for a GM, through the active GM for a player. */
+/**
+ * Generates images: straight from the provider for a GM, through the active GM for a player.
+ * @param {object} request
+ * @param {string} [request.actorId] Left out when the actor is yet to be created.
+ * @param {boolean} [request.tokenOnly] Whether the art is for a token with no actor.
+ * @param {number} request.n
+ * @param {string} request.prompt
+ * @param {Blob[]} request.refs
+ * @param {boolean} request.transparent
+ * @returns {Promise<Blob[]>}
+ */
 export async function generateImages({ actorId, tokenOnly, n, prompt, refs, transparent }) {
   if (generateRoute(game.user) === 'local') {
     return getActiveProvider().generate({ n, size: IMAGE_SIZE, prompt, refs, transparent });
@@ -142,14 +207,24 @@ export async function generateImages({ actorId, tokenOnly, n, prompt, refs, tran
   return images.map(decodeImage);
 }
 
-/** Stores the image and returns its path, asking the active GM if this user may not upload. */
+/**
+ * Stores the image, asking the active GM if this user may not upload.
+ * @param {Actor} actor
+ * @param {Blob} blob
+ * @returns {Promise<string>} The path of the stored image.
+ */
 export async function uploadImage(actor, blob) {
   const webp = await toWebp(blob);
   if (uploadRoute(game.user) === 'local') return storeImage(actor, webp);
   return askGM('upload', { actorId: actor.id, image: await encodeImage(webp) });
 }
 
-/** Stores art for a token with no actor and returns its path, asking the active GM if this user may not upload. */
+/**
+ * Stores art for a token with no actor, asking the active GM if this user may not upload.
+ * @param {string} name
+ * @param {Blob} blob
+ * @returns {Promise<string>} The path of the stored image.
+ */
 export async function uploadTokenImage(name, blob) {
   const webp = await toWebp(blob);
   if (uploadRoute(game.user) === 'local') return storeImage({ name, id: 'token' }, webp);
