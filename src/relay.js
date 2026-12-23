@@ -7,7 +7,7 @@ import { refLimit, sortRefs } from './refs.js';
 export const SOCKET_NAME = `module.${MODULE_ID}`;
 const IMAGE_SIZE = 1024;
 export const MAX_IMAGES = 4;
-const MAX_PROMPT_LENGTH = 4000;
+export const MAX_PROMPT_LENGTH = 4000;
 const TIMEOUTS = { generate: 5 * 60_000, upload: 60_000 };
 
 const pending = new Map();

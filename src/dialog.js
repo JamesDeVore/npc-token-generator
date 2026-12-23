@@ -1,8 +1,8 @@
 import { applyArt, previousArt, revertArt, sceneTokens } from './art.js';
 import { MODULE_ID, PRESET_SETTING } from './constants.js';
-import { actorDetails } from './context.js';
+import { actorDetails, MAX_DETAILS } from './context.js';
 import { actorTypeChoices, createActorWithArt, placeToken, placeTokenOnly } from './create.js';
-import { combinePrompt, parsePresets } from './presets.js';
+import { combinePrompt, MAX_USER_PROMPT, parsePresets } from './presets.js';
 import { getActiveProvider } from './providers/index.js';
 import { refLimit, sortRefs } from './refs.js';
 import { generateImages, MAX_IMAGES, uploadImage, uploadTokenImage } from './relay.js';
@@ -93,7 +93,9 @@ class GenerateArtDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       isRefsOpen: this.#isRefsOpen,
       hasRefSupport: this.#refLimit() > 0,
       prompt: this.#prompt,
+      maxPrompt: MAX_USER_PROMPT,
       details: this.#details,
+      maxDetails: MAX_DETAILS,
       counts: Array.from({ length: MAX_IMAGES }, (_, index) => ({ value: index + 1, isSelected: index + 1 === this.#count })),
       presets: this.#presets().map(({ name }) => ({ name, isSelected: name === this.#preset })),
       images,

@@ -1,7 +1,7 @@
 // Systems name these fields differently (dnd5e `details.biography.value`, pf2e `details.biography.appearance`).
 const TEXT_PATH = /biography|appearance|notes|description|personality|backstory/i;
 const MAX_NOTES = 800;
-const MAX_DETAILS = 2000;
+export const MAX_DETAILS = 2000;
 
 export const stripHtml = (html) => html
   .replace(/<[^>]*>/g, ' ')

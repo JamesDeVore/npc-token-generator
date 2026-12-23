@@ -36,12 +36,12 @@
 
   <div class="field">
     <label for="{{id}}-prompt">{{localize "NPCTOKEN.Dialog.Prompt"}}</label>
-    <textarea id="{{id}}-prompt" name="prompt" rows="3" {{#if isCreate}}required{{/if}}>{{prompt}}</textarea>
+    <textarea id="{{id}}-prompt" name="prompt" rows="3" maxlength="{{maxPrompt}}" {{#if isCreate}}required{{/if}}>{{prompt}}</textarea>
   </div>
   {{#unless isCreate}}
   <div class="field">
     <label for="{{id}}-details">{{localize "NPCTOKEN.Dialog.Details"}}</label>
-    <textarea id="{{id}}-details" name="details" rows="5">{{details}}</textarea>
+    <textarea id="{{id}}-details" name="details" rows="5" maxlength="{{maxDetails}}">{{details}}</textarea>
     <p class="hint">{{localize "NPCTOKEN.Dialog.DetailsHint"}}</p>
   </div>
   {{/unless}}

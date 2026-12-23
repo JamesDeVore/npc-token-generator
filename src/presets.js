@@ -14,6 +14,9 @@ export function parsePresets(text) {
   });
 }
 
+/** What the user may type. Leaves room for the guidance, style and details within the relay's limit. */
+export const MAX_USER_PROMPT = 1000;
+
 const TOKEN_GUIDANCE =
   'Art for a tabletop RPG character token, used on a virtual tabletop (Foundry VTT). Show one character or creature, centered and fully inside the frame, readable at small size, with clear silhouette and no text, borders or watermarks. Subject:';
 
