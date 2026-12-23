@@ -1,0 +1,60 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug, needs-triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you got instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: module-version
+    attributes:
+      label: Module version
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: input
+    id: foundry-version
+    attributes:
+      label: Foundry version
+      placeholder: "14.371"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Game system and version
+      placeholder: dnd5e 5.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Image provider
+      options:
+        - OpenAI
+        - Google Gemini
+        - Placeholder images
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Who does it happen to?
+      options:
+        - GM
+        - Player
+        - Both
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Press F12 in Foundry, open the Console tab and copy any red text. Remove your API key if it appears.
+      render: text
